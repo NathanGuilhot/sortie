@@ -30,6 +30,31 @@ export function ArtTimeSlideshow({
   };
   const stop = () => finish(index + 1);
 
+  // Keep the screen awake for the whole session. The OS drops the lock when the
+  // window hides, so take it again each time the window shows.
+  useEffect(() => {
+    let lock: WakeLockSentinel | undefined;
+    let ended = false;
+    const acquire = async () => {
+      if (!navigator.wakeLock || document.visibilityState !== 'visible') return;
+      try {
+        const sentinel = await navigator.wakeLock.request('screen');
+        if (ended) await sentinel.release();
+        else lock = sentinel;
+      } catch {
+        // Without the lock, the session still runs; the screen may just sleep.
+      }
+    };
+    const onVisibilityChange = () => void acquire();
+    onVisibilityChange();
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      ended = true;
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      void lock?.release();
+    };
+  }, []);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') stop();
