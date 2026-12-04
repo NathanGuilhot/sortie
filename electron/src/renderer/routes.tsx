@@ -4,6 +4,7 @@ import { GalleryScreen } from './screens/GalleryScreen';
 import { BoardsIndexScreen } from './screens/BoardsIndexScreen';
 import { BoardDetailScreen } from './screens/BoardDetailScreen';
 import { ImportScreen } from './screens/ImportScreen';
+import { ArtTimeScreen } from './screens/ArtTimeScreen';
 import { CleanupScreen } from './components/CleanupScreen';
 import { FolderScanner } from './components/FolderScanner';
 
@@ -19,6 +20,7 @@ export const routes: RouteObject[] = [
       { path: 'boards/:id', element: <BoardDetailScreen /> },
       { path: 'folders', element: wrap(<FolderScanner />) },
       { path: 'import', element: <ImportScreen /> },
+      { path: 'art-time', element: <ArtTimeScreen /> },
       { path: 'cleanup', element: wrap(<CleanupScreen />) },
       { path: '*', element: <Navigate to="/gallery" replace /> },
     ],

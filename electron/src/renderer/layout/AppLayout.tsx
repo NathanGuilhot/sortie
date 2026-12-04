@@ -11,11 +11,14 @@ import {
   BookIcon,
   ClipboardIcon,
   SettingsIcon,
+  ClockIcon,
 } from '../components/icons';
 import { useImageStore } from '../stores/imageStore';
 import { useEmbedderStore } from '../stores/embedderStore';
 import { useUIStore } from '../stores/uiStore';
 import { focusSearch, scrollGalleryToTop } from '../search/galleryCommands';
+import { startNewArtTimeSession } from '../screens/artTimeCommands';
+import { pluralize } from '../lib/pluralize';
 
 type NavItem = {
   to: string;
@@ -29,7 +32,14 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/folders', label: 'Folders', Icon: FolderIcon },
   { to: '/import', label: 'Add from web', Icon: BookIcon },
   { to: '/cleanup', label: 'Cleanup', Icon: ClipboardIcon },
+  { to: '/art-time', label: 'Art Time', Icon: ClockIcon },
 ];
+
+/** Runs instead of navigating when the user clicks the nav item of the route already shown. */
+const SAME_ROUTE_COMMANDS: Record<string, { invoke: () => void }> = {
+  '/gallery': scrollGalleryToTop,
+  '/art-time': startNewArtTimeSession,
+};
 
 const STATUS_COPY: Record<string, string> = {
   '/boards': 'Curate your photos into boards',
@@ -44,6 +54,7 @@ export function AppLayout() {
   const [showAbout, setShowAbout] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const initEmbedder = useEmbedderStore((s) => s.init);
+  const footerStatus = useUIStore((s) => s.footerStatus);
 
   const goHomeOrScrollTop = () => {
     if (location.pathname === '/gallery') {
@@ -95,9 +106,10 @@ export function AppLayout() {
                 <NavLink
                   to={item.to}
                   onClick={(e) => {
-                    if (item.to === '/gallery' && location.pathname === '/gallery') {
+                    const command = SAME_ROUTE_COMMANDS[item.to];
+                    if (command && location.pathname === item.to) {
                       e.preventDefault();
-                      scrollGalleryToTop.invoke();
+                      command.invoke();
                     }
                   }}
                   className={({ isActive }) =>
@@ -141,7 +153,7 @@ export function AppLayout() {
               {location.pathname === '/gallery' ? (
                 <GalleryStatus />
               ) : (
-                <span>{STATUS_COPY[location.pathname] ?? ''}</span>
+                <span>{footerStatus ?? STATUS_COPY[location.pathname] ?? ''}</span>
               )}
             </div>
             <a
@@ -168,13 +180,9 @@ export function GalleryStatus() {
   if (searchQuery) {
     return (
       <span>
-        {totalImages} result{totalImages !== 1 ? 's' : ''} for "{searchQuery}"
+        {pluralize(totalImages, 'result')} for "{searchQuery}"
       </span>
     );
   }
-  return (
-    <span>
-      {totalImages} image{totalImages !== 1 ? 's' : ''}
-    </span>
-  );
+  return <span>{pluralize(totalImages, 'image')}</span>;
 }

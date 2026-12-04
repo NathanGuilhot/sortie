@@ -1,15 +1,27 @@
-import { useCallback, useEffect, useRef, RefObject } from 'react';
-import { Image } from 'shared';
-import { useImageStore } from '../stores/imageStore';
+import { useEffect, useRef, RefObject } from 'react';
+import type { Image, SearchResult } from 'shared';
 import { MasonryImage } from './masonry-utils';
 import { useMasonryLayout, DEFAULT_OVERSCAN } from './useMasonryLayout';
 
 interface MasonryGridProps {
+  images: SearchResult[];
   scrollContainerRef: RefObject<HTMLDivElement | null>;
+  onSelect: (image: Image) => void;
+  loading?: boolean;
+  error?: string | null;
+  hasMore?: boolean;
+  loadMore?: () => Promise<void>;
 }
 
-export function MasonryGrid({ scrollContainerRef }: MasonryGridProps) {
-  const { images, loading, error, loadMore, hasMore, openImageViewer } = useImageStore();
+export function MasonryGrid({
+  images,
+  scrollContainerRef,
+  onSelect,
+  loading = false,
+  error = null,
+  hasMore = false,
+  loadMore,
+}: MasonryGridProps) {
   const loadingMore = useRef(false);
 
   const { containerRef, columnWidth, layout, visibleIndices, scrollTop, viewportHeight, padding } =
@@ -19,10 +31,8 @@ export function MasonryGrid({ scrollContainerRef }: MasonryGridProps) {
       resumeOnAppend: true,
     });
 
-  const handleSelect = useCallback((image: Image) => openImageViewer(image), [openImageViewer]);
-
   useEffect(() => {
-    if (!hasMore || loadingMore.current) return;
+    if (!hasMore || !loadMore || loadingMore.current) return;
     const bottomEdge = scrollTop + viewportHeight + DEFAULT_OVERSCAN;
     if (layout.totalHeight > 0 && bottomEdge >= layout.totalHeight) {
       loadingMore.current = true;
@@ -75,7 +85,7 @@ export function MasonryGrid({ scrollContainerRef }: MasonryGridProps) {
             image={images[i]}
             position={layout.positions[i]}
             columnWidth={columnWidth}
-            onSelect={handleSelect}
+            onSelect={onSelect}
           />
         ))}
     </div>

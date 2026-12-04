@@ -135,14 +135,18 @@ export function PrimaryButton({
   children: ReactNode;
   onClick?: () => void;
   disabled?: boolean;
-  size?: 'md' | 'lg';
+  size?: 'md' | 'lg' | 'xl';
 }) {
-  const padding = size === 'lg' ? 'px-5 py-2.5' : 'px-4 py-2.5';
+  const sizeClass = {
+    md: 'px-4 py-2.5 text-sm',
+    lg: 'px-5 py-2.5 text-sm',
+    xl: 'px-8 py-3.5 text-base',
+  }[size];
   return (
     <button
       onClick={onClick}
       disabled={disabled}
-      className={`flex items-center gap-2 ${padding} bg-ink text-white rounded-lg hover:bg-ink/90 transition-colors text-sm font-medium cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed`}
+      className={`flex items-center justify-center gap-2 ${sizeClass} bg-ink text-white rounded-lg hover:bg-ink/90 transition-colors font-medium cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed`}
     >
       {icon}
       {children}

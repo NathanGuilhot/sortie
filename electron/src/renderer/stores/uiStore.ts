@@ -13,6 +13,8 @@ interface UIStore {
   paletteFilters: string[];
   originFilter: OriginFilter;
   originDataRevision: number;
+  /** Footer text set by the current screen, in place of the route's default copy. */
+  footerStatus: string | null;
   setSearchQuery: (query: string) => void;
   setDateRange: (range: { start: Date | null; end: Date | null }) => void;
   setTagFilters: (tags: string[]) => void;
@@ -22,6 +24,7 @@ interface UIStore {
   setPaletteFilters: (colors: string[]) => void;
   setOriginFilter: (origin: OriginFilter) => void;
   incrementOriginDataRevision: () => void;
+  setFooterStatus: (status: string | null) => void;
   clearFilters: () => void;
 }
 
@@ -35,6 +38,7 @@ export const useUIStore = create<UIStore>()((set) => ({
   paletteFilters: [],
   originFilter: null,
   originDataRevision: 0,
+  footerStatus: null,
   setSearchQuery: (query) => set({ searchQuery: query }),
   setDateRange: (range) => set({ dateRange: range }),
   setTagFilters: (tags) => set({ tagFilters: tags }),
@@ -45,6 +49,7 @@ export const useUIStore = create<UIStore>()((set) => ({
   setOriginFilter: (origin) => set({ originFilter: origin }),
   incrementOriginDataRevision: () =>
     set((state) => ({ originDataRevision: state.originDataRevision + 1 })),
+  setFooterStatus: (status) => set({ footerStatus: status }),
   clearFilters: () =>
     set({
       searchQuery: '',

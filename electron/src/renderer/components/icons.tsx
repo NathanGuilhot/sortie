@@ -95,6 +95,31 @@ export function PlusIcon(props: IconProps) {
   );
 }
 
+export function ClockIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </StrokeIcon>
+  );
+}
+
+export function PauseIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <path d="M9 5v14M15 5v14" />
+    </StrokeIcon>
+  );
+}
+
+export function PlayIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <path d="M7 5l12 7-12 7V5z" />
+    </StrokeIcon>
+  );
+}
+
 export function CheckIcon(props: IconProps) {
   return (
     <StrokeIcon {...props}>

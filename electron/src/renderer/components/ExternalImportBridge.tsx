@@ -8,6 +8,7 @@ import type {
 } from 'shared';
 import { BoardPickerModal } from './BoardPickerModal';
 import { toast } from '../stores/toastStore';
+import { pluralize } from '../lib/pluralize';
 import { showIpcError } from '../ipc';
 import { invalidateCollections } from '../collectionInvalidation';
 
@@ -16,10 +17,6 @@ const PROGRESS_LABELS: Record<ExternalImportAction, string> = {
   'add-folders-to-gallery': 'Adding folder to gallery',
   'add-to-board': 'Preparing board import',
 };
-
-function pluralize(count: number, singular: string, plural = `${singular}s`): string {
-  return `${count} ${count === 1 ? singular : plural}`;
-}
 
 function showCompleteToast(complete: ExternalImportComplete): void {
   if (complete.action === 'add-to-board') {

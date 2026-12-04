@@ -13,7 +13,7 @@ import { useImageStore } from '../stores/imageStore';
 import { useBoardStore } from '../stores/boardStore';
 import { type Position } from '../components/masonry-layout';
 import { useMasonryLayout } from '../components/useMasonryLayout';
-import { MetadataModal } from '../components/MetadataModal';
+import { ImageViewerModal } from '../components/ImageViewerModal';
 import { BoardSuggestionsRow } from '../components/BoardSuggestionsRow';
 import { isGif } from '../components/gif-utils';
 import { GifBadge } from '../components/gif';
@@ -37,14 +37,7 @@ export function BoardDetailScreen() {
   const fetchBoardImages = useImageStore((s) => s.fetchBoardImages);
   const reorderBoardImages = useImageStore((s) => s.reorderBoardImages);
   const removeFromBoard = useImageStore((s) => s.removeFromBoard);
-  const selectedImage = useImageStore((s) => s.selectedImage);
-  const viewerBackStack = useImageStore((s) => s.viewerBackStack);
-  const viewerForwardStack = useImageStore((s) => s.viewerForwardStack);
   const openImageViewer = useImageStore((s) => s.openImageViewer);
-  const closeImageViewer = useImageStore((s) => s.closeImageViewer);
-  const navigateImageViewer = useImageStore((s) => s.navigateImageViewer);
-  const goBackImageViewer = useImageStore((s) => s.goBackImageViewer);
-  const goForwardImageViewer = useImageStore((s) => s.goForwardImageViewer);
 
   const boards = useBoardStore((s) => s.boards);
   const fetchBoards = useBoardStore((s) => s.fetchBoards);
@@ -224,17 +217,7 @@ export function BoardDetailScreen() {
           )}
         </div>
 
-        {selectedImage && (
-          <MetadataModal
-            image={selectedImage}
-            onClose={closeImageViewer}
-            onNavigate={navigateImageViewer}
-            onBack={goBackImageViewer}
-            onForward={goForwardImageViewer}
-            canGoBack={viewerBackStack.length > 0}
-            canGoForward={viewerForwardStack.length > 0}
-          />
-        )}
+        <ImageViewerModal />
 
         {exportOpen && board && (
           <BoardExportModal
