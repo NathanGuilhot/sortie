@@ -34,7 +34,7 @@ export class DatabaseManager {
     this.tags = new DatabaseTagRepository(this.db);
     this.images = new DatabaseImageRepository(this.db, this.tags, this.vecLoaded);
     this.vectors = new DatabaseVectorRepository(this.db, this.vecLoaded);
-    this.palettes = new DatabasePaletteRepository(this.db, this.vecLoaded);
+    this.palettes = new DatabasePaletteRepository(this.db);
     this.ocr = new DatabaseOcrRepository(this.db);
     this.folders = new DatabaseFolderRepository(this.db, this.vecLoaded);
     this.boards = new DatabaseBoardRepository(this.db);

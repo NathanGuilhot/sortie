@@ -49,10 +49,6 @@ export class DatabaseFolderRepository {
     const deleteVector = this.vecLoaded
       ? this.db.prepare('DELETE FROM vec_images WHERE rowid = ?')
       : null;
-    const deletePaletteVector = this.vecLoaded
-      ? this.db.prepare('DELETE FROM vec_palette WHERE rowid = ?')
-      : null;
-    const selectPaletteIds = this.db.prepare('SELECT id FROM palette_colors WHERE image_id = ?');
     const deleteImage = this.db.prepare('DELETE FROM images WHERE id = ?');
     const deleteFolder = this.db.prepare('DELETE FROM folders WHERE path = ?');
 
@@ -62,10 +58,6 @@ export class DatabaseFolderRepository {
       }>;
       for (const { id } of imageIds) {
         deleteVector?.run(id);
-        const colorIds = selectPaletteIds.all(id) as Array<{ id: number }>;
-        for (const { id: colorId } of colorIds) {
-          deletePaletteVector?.run(BigInt(colorId));
-        }
         deleteImage.run(id);
       }
       deleteFolder.run(folderPath);

@@ -36,11 +36,6 @@ export class DatabaseDuplicateRepository {
   private clearDerived(imageId: number): void {
     if (this.vecLoaded) {
       this.db.prepare('DELETE FROM vec_images WHERE rowid = ?').run(imageId);
-      this.db
-        .prepare(
-          'DELETE FROM vec_palette WHERE rowid IN (SELECT id FROM palette_colors WHERE image_id = ?)',
-        )
-        .run(imageId);
     }
     this.db.prepare('DELETE FROM palette_colors WHERE image_id = ?').run(imageId);
     this.db.prepare('DELETE FROM image_ocr WHERE image_id = ?').run(imageId);
@@ -183,8 +178,5 @@ export class DatabaseDuplicateRepository {
   removeOrphanVectors(): void {
     if (!this.vecLoaded) return;
     this.db.prepare('DELETE FROM vec_images WHERE rowid NOT IN (SELECT id FROM images)').run();
-    this.db
-      .prepare('DELETE FROM vec_palette WHERE rowid NOT IN (SELECT id FROM palette_colors)')
-      .run();
   }
 }

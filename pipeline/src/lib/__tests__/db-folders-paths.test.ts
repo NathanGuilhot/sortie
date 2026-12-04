@@ -92,27 +92,16 @@ describe('DatabaseFolderRepository path handling', () => {
     });
   });
 
-  it('removes orphaned images and their palette vectors but keeps images covered by another folder', () => {
+  it('removes orphaned images and their palette colors but keeps images covered by another folder', () => {
     seedFolder(t, '/foo');
     seedFolder(t, '/foo/bar');
     const orphanedImageId = seedImage(t, '/foo/a.jpg');
     const coveredImageId = seedImage(t, '/foo/bar/b.jpg');
-    const orphanedColorId = Number(
-      t.raw
-        .prepare('INSERT INTO palette_colors (image_id, color_idx, weight) VALUES (?, 0, 1)')
-        .run(orphanedImageId).lastInsertRowid,
+    const insertColor = t.raw.prepare(
+      'INSERT INTO palette_colors (image_id, color_idx, weight) VALUES (?, 0, 1)',
     );
-    const coveredColorId = Number(
-      t.raw
-        .prepare('INSERT INTO palette_colors (image_id, color_idx, weight) VALUES (?, 0, 1)')
-        .run(coveredImageId).lastInsertRowid,
-    );
-    t.raw
-      .prepare('INSERT INTO vec_palette (rowid, lab) VALUES (?, ?)')
-      .run(BigInt(orphanedColorId), '[0,0,0]');
-    t.raw
-      .prepare('INSERT INTO vec_palette (rowid, lab) VALUES (?, ?)')
-      .run(BigInt(coveredColorId), '[0,0,0]');
+    insertColor.run(orphanedImageId);
+    insertColor.run(coveredImageId);
 
     folders.removeFolderAndOrphanedImages('/foo');
 
@@ -121,9 +110,6 @@ describe('DatabaseFolderRepository path handling', () => {
     ]);
     expect(t.raw.prepare('SELECT image_id FROM palette_colors').all()).toEqual([
       { image_id: coveredImageId },
-    ]);
-    expect(t.raw.prepare('SELECT rowid FROM vec_palette').all()).toEqual([
-      { rowid: coveredColorId },
     ]);
     expect(t.raw.prepare('SELECT path FROM folders ORDER BY path').all()).toEqual([
       { path: '/foo/bar' },

@@ -18,7 +18,7 @@ function addColumnIfMissing(
 }
 
 function removeObsoleteSchema(db: Database.Database, vecLoaded: boolean): void {
-  const tables = ['vec_face_clips', 'vec_faces', 'vec_persons', 'faces', 'persons'];
+  const tables = ['vec_face_clips', 'vec_faces', 'vec_persons', 'faces', 'persons', 'vec_palette'];
   const existingTables = tables.filter((name) =>
     db.prepare('SELECT 1 FROM sqlite_master WHERE type = ? AND name = ?').get('table', name),
   );
@@ -286,6 +286,27 @@ export function runDatabaseMigrations(db: Database.Database, vecLoaded: boolean)
         END;
       `);
       db.pragma('user_version = 24');
+    })();
+  }
+
+  // 25 was used by an unreleased OCR build, so skip to 26.
+  if (version < 26) {
+    // Color search measures OKLab distance in plain SQL, so each palette color
+    // carries its coordinates. Rebuilt from `palette_json`, which holds them.
+    db.transaction(() => {
+      const columns = getColumnNames(db, 'palette_colors');
+      for (const column of ['l', 'a', 'b'])
+        addColumnIfMissing(db, 'palette_colors', columns, column, 'REAL');
+      db.exec(`
+        DELETE FROM palette_colors;
+        INSERT INTO palette_colors (image_id, color_idx, weight, l, a, b)
+          SELECT i.id, CAST(c.key AS INTEGER), json_extract(c.value, '$.weight'),
+            json_extract(c.value, '$.lab[0]'), json_extract(c.value, '$.lab[1]'),
+            json_extract(c.value, '$.lab[2]')
+          FROM images i, json_each(i.palette_json) c
+          WHERE i.palette_json IS NOT NULL;
+      `);
+      db.pragma('user_version = 26');
     })();
   }
 }

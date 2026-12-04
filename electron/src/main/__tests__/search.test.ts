@@ -440,10 +440,6 @@ describe('DatabaseSearchService filters in every search mode', () => {
       color: add({ color: BLUE }),
     };
     const hidden = add({ hidden: true });
-    // A color keeps its 409 closest images, so the blue one drops out only behind this many.
-    for (let index = 0; index < 450; index++) {
-      add({ favorite: false, inFolder: false, board: false, color: '#f01010', searchable: false });
-    }
 
     return { t, folderId, target, misses, hidden, search: searchIds(t) };
   }
@@ -464,27 +460,24 @@ describe('DatabaseSearchService filters in every search mode', () => {
     }
   });
 
-  it.each(Object.keys(modes))(
-    '%s combines every filter; a color only reorders a small set',
-    async (mode) => {
-      const { t, folderId, target, misses, search } = seedLibrary();
-      try {
-        const ids = await search({
-          ...modes[mode],
-          favorites: true,
-          folderId,
-          tags: ['cats'],
-          origin: { kind: 'downloaded', domain: 'tumblr.com' },
-          dateRange: inRange,
-          palette: [RED],
-        });
+  it.each(Object.keys(modes))('%s combines every filter', async (mode) => {
+    const { t, folderId, target, search } = seedLibrary();
+    try {
+      const ids = await search({
+        ...modes[mode],
+        favorites: true,
+        folderId,
+        tags: ['cats'],
+        origin: { kind: 'downloaded', domain: 'tumblr.com' },
+        dateRange: inRange,
+        palette: [RED],
+      });
 
-        expect(ids).toEqual([target, misses.color]);
-      } finally {
-        t.close();
-      }
-    },
-  );
+      expect(ids).toEqual([target]);
+    } finally {
+      t.close();
+    }
+  });
 
   it.each(Object.keys(modes))('%s shows hidden images only on request', async (mode) => {
     const { t, hidden, search } = seedLibrary();
@@ -536,6 +529,73 @@ describe('DatabaseSearchService search inside a small folder', () => {
     const { t, folderId, inFolder, search } = seedFolderBehind(2100, writeSale);
     try {
       expect(await search({ text: '"sale"', folderId })).toEqual([inFolder]);
+    } finally {
+      t.close();
+    }
+  });
+});
+
+describe('DatabaseSearchService color filter', () => {
+  let count = 0;
+  function seed(t: TestDb, color: string, theta: number) {
+    const id = seedImage(t, `/photos/${count++}.jpg`);
+    paint(t, id, color);
+    t.manager.vectors.insertEmbedding(id, clipVector(theta));
+    return id;
+  }
+
+  it('keeps the search order and drops images without the color', async () => {
+    const t = createTestDb();
+    try {
+      const closeMatch = seed(t, '#e01010', 0.1);
+      const exactColor = seed(t, RED, 0.3);
+      seed(t, BLUE, 0.01);
+      const search = searchIds(t);
+
+      for (const query of [{ text: 'beach' }, { imageBytes: new Uint8Array([1]) }]) {
+        expect(await search({ ...query, palette: [RED] })).toEqual([closeMatch, exactColor]);
+      }
+    } finally {
+      t.close();
+    }
+  });
+
+  it('orders a color search by closeness and counts every match', async () => {
+    const t = createTestDb();
+    try {
+      seed(t, '#e01010', 0.1);
+      const exact = seed(t, RED, 0.2);
+      seed(t, BLUE, 0.3);
+      const service = new DatabaseSearchService({
+        requireDb: () => t.manager,
+        getEmbedder: () => {
+          throw new Error('embedder should not be used');
+        },
+        getOrBuildShuffledIds: (_cacheKey, loadIds) => loadIds(),
+        fetchImagesByIdsInOrder: (ids) => ids.map((id) => image(id)) as SearchResult[],
+      });
+
+      const page = await service.queryImages({ palette: [RED], limit: 1 });
+
+      expect(page.images.map((result) => result.id)).toEqual([exact]);
+      expect(page.total).toBe(2);
+    } finally {
+      t.close();
+    }
+  });
+
+  it('ranks a color shared by more images than one vector query returns', async () => {
+    const t = createTestDb();
+    try {
+      // More blue images than one nearest-neighbor query returns, all closer
+      // than any red one, so the red ones must be ranked one by one.
+      for (let index = 0; index < 4100; index++) seed(t, BLUE, 0.001);
+      const reds = [0.2, 0.3, 0.4].map((theta) => seed(t, RED, theta));
+      for (let index = 0; index < 4100; index++) seed(t, RED, 0.5 + index / 100000);
+      const search = searchIds(t);
+
+      expect(await search({ text: 'beach', palette: [RED], limit: 3 })).toEqual(reds);
+      expect(await search({ text: 'beach', palette: [BLUE], limit: 3 })).toHaveLength(3);
     } finally {
       t.close();
     }

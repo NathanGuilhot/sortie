@@ -14,9 +14,11 @@ import { ocrRowToBlock } from '../database-ocr';
 
 // Most images checked for an exact text match per search.
 const OCR_CANDIDATE_LIMIT = 2000;
-// Most images a color search returns: sqlite-vec caps k at 4096, and it reads
-// 10 palette rows per image.
-const PALETTE_CANDIDATE_LIMIT = 409;
+// An image matches a picked color when one of its palette colors is this
+// close (OKLab distance, where equal steps look about equally different).
+const COLOR_MATCH_DISTANCE = 0.12;
+// Most neighbors sqlite-vec returns in one query.
+const VECTOR_K_LIMIT = 4096;
 
 interface ScoredMatch {
   imageId: number;
@@ -43,17 +45,17 @@ export class DatabaseSearchService {
     const hasPalette = !!query.palette && query.palette.length > 0;
     const hasSearch = hasBytes || hasSearchText(text);
     let setIds = this.buildSetFilterIds(query);
-    let colorRank: Map<number, number> | null = null;
 
     if (hasPalette) {
       const colorMatches = this.paletteMatches(query.palette!, setIds);
       if (!hasSearch) {
-        const results = this.hydrateScoredResults(colorMatches.slice(offset, offset + limit));
-        return { images: results, total: results.length };
+        return {
+          images: this.hydrateScoredResults(colorMatches.slice(offset, offset + limit)),
+          total: colorMatches.length,
+        };
       }
-      // With text or an image, keep the images a color search alone returns, closest color first.
+      // With text or an image, the color only narrows the set; the search ranks it.
       setIds = colorMatches.map((match) => match.imageId);
-      colorRank = new Map(setIds.map((id, rank) => [id, rank]));
     }
 
     if (hasSearch) {
@@ -66,7 +68,6 @@ export class DatabaseSearchService {
       } else {
         results = await this.textQuery(text, query, setIds, limit, offset);
       }
-      if (colorRank) results.sort((a, b) => colorRank.get(a.id)! - colorRank.get(b.id)!);
       return { images: results, total: results.length };
     }
 
@@ -137,10 +138,21 @@ export class DatabaseSearchService {
     const threshold = 1.3;
     if (!setIds) {
       return db.vectors
-        .findNearestVisibleImages(embedding, Math.min(wanted + 100, 4096), threshold)
+        .findNearestVisibleImages(embedding, Math.min(wanted + 100, VECTOR_K_LIMIT), threshold)
         .map((match) => ({ imageId: match.rowid, distance: match.distance }));
     }
-    // Rank the whole set: the nearest images of the library can all fall outside it.
+    if (setIds.length > VECTOR_K_LIMIT) {
+      // Ranking a long set one by one is slow, so first keep the set's images
+      // among the library's nearest. Exact once a page is found: any set image
+      // left out is farther than all of them.
+      const inSet = new Set(setIds);
+      const nearest = db.vectors
+        .findNearestImageMatches(embedding, VECTOR_K_LIMIT)
+        .map((match) => ({ imageId: Number(match.rowid), distance: match.distance }))
+        .filter((match) => inSet.has(match.imageId) && match.distance < threshold);
+      if (nearest.length >= wanted) return nearest.slice(0, wanted);
+    }
+    // Otherwise rank the whole set: the nearest images can all fall outside it.
     return [...db.vectors.distancesForImages(embedding, setIds)]
       .filter(([, distance]) => distance < threshold)
       .sort(([, left], [, right]) => left - right)
@@ -244,9 +256,8 @@ export class DatabaseSearchService {
     return this.hydrateScoredResults(merged.slice(offset, offset + limit));
   }
 
-  /** Images closest to every picked color, best first. */
+  /** Images that contain every picked color, closest first. */
   private paletteMatches(hexColors: string[], setIds: number[] | null): ScoredMatch[] {
-    const db = this.deps.requireDb();
     const labs: Array<[number, number, number]> = [];
     for (const hex of hexColors) {
       const lab = hexToOklab(hex);
@@ -254,12 +265,7 @@ export class DatabaseSearchService {
     }
     if (labs.length === 0) return [];
 
-    const ranked = setIds
-      ? db.palettes.findImagesByColorsAmong(labs, setIds)
-      : db.palettes.findImagesByColors(labs, PALETTE_CANDIDATE_LIMIT);
-    return ranked
-      .slice(0, PALETTE_CANDIDATE_LIMIT)
-      .map((match) => ({ imageId: match.imageId, distance: match.score }));
+    return this.deps.requireDb().palettes.findImagesNearColors(labs, COLOR_MATCH_DISTANCE, setIds);
   }
 
   async findSimilarImages(imageId: number, limit: number = 20): Promise<SearchResult[]> {
