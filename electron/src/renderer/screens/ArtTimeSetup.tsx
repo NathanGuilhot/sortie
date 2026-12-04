@@ -3,7 +3,9 @@ import type { SearchResult } from 'shared';
 import { TagInput } from '../components/TagInput';
 import { PaletteSearchPicker } from '../components/PaletteSearchPicker';
 import { PrimaryButton, StatHeader } from '../components/screen';
-import { RefreshIcon, SearchIcon } from '../components/icons';
+import { RefreshIcon, SearchIcon, XIcon } from '../components/icons';
+import { useReverseImageSearch } from '../components/searchBar/useReverseImageSearch';
+import { useEmbedderStore } from '../stores/embedderStore';
 import { buildSortieThumbUrl } from '../components/sortieImageUrl';
 import {
   FavoritesFilterToggle,
@@ -41,16 +43,7 @@ export function ArtTimeSetup({
         </div>
 
         <FilterField label="Keywords">
-          <div className="relative">
-            <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-            <input
-              type="text"
-              value={s.text}
-              onChange={(e) => s.setText(e.target.value)}
-              placeholder="Search photos..."
-              className={`w-full pl-8 ${filterInputClass}`}
-            />
-          </div>
+          <KeywordInput selection={s} />
         </FilterField>
         <FilterField label="Filter by board">
           <TagInput
@@ -123,6 +116,68 @@ export function ArtTimeSetup({
           </PrimaryButton>
         </div>
       </section>
+    </div>
+  );
+}
+
+/** Takes text, or an image dropped or pasted in, like the gallery search bar. */
+function KeywordInput({ selection: s }: { selection: ArtTimeSelection }) {
+  const embedderStatus = useEmbedderStore((state) => state.status);
+  const {
+    isDragActive,
+    handleDragEnter,
+    handleDragOver,
+    handleDragLeave,
+    handleDrop,
+    handlePaste,
+  } = useReverseImageSearch({
+    embedderReady: embedderStatus.state === 'ready' || embedderStatus.state === 'idle',
+    embedderWarming: embedderStatus.state === 'warming',
+    setSearchQuery: s.setText,
+    setActiveImageQuery: s.setImageQuery,
+  });
+
+  return (
+    <div
+      className="relative"
+      onDragEnter={handleDragEnter}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+    >
+      {s.imageQuery ? (
+        <img
+          src={s.imageQuery.previewUrl}
+          alt="Query image"
+          className="absolute left-2 top-1/2 -translate-y-1/2 w-5 h-5 rounded object-cover"
+        />
+      ) : (
+        <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+      )}
+      <input
+        type="text"
+        value={s.text}
+        onChange={(e) => s.setText(e.target.value)}
+        onPaste={handlePaste}
+        disabled={!!s.imageQuery}
+        placeholder={
+          isDragActive
+            ? 'Drop image to search similar…'
+            : s.imageQuery
+              ? 'Similar to image'
+              : 'Search photos...'
+        }
+        className={`w-full pl-8 pr-8 ${filterInputClass}`}
+      />
+      {s.imageQuery && (
+        <button
+          onClick={() => s.setImageQuery(null)}
+          title="Clear image search"
+          className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors"
+        >
+          <XIcon />
+        </button>
+      )}
     </div>
   );
 }

@@ -1,7 +1,8 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SearchResult } from 'shared';
 import { installSortieAPIStub } from '../../test/sortieApiStub';
+import { useEmbedderStore } from '../../stores/embedderStore';
 import { ArtTimeSetup } from '../ArtTimeSetup';
 import type { ArtTimeSelection } from '../useArtTimeSelection';
 
@@ -11,6 +12,8 @@ function selection(overrides: Partial<ArtTimeSelection>): ArtTimeSelection {
   return {
     text: '',
     setText: vi.fn(),
+    imageQuery: null,
+    setImageQuery: vi.fn(),
     boards: [],
     setBoards: vi.fn(),
     colors: [],
@@ -36,6 +39,7 @@ const startButton = () => screen.getByRole<HTMLButtonElement>('button', { name: 
 
 beforeEach(() => {
   installSortieAPIStub({ getTagsWithCounts: vi.fn().mockResolvedValue([]) });
+  useEmbedderStore.setState({ status: { state: 'idle' } });
 });
 
 afterEach(() => {
@@ -56,5 +60,45 @@ describe('ArtTimeSetup', () => {
     render(<ArtTimeSetup selection={selection({ loading: true })} onStart={vi.fn()} />);
 
     expect(startButton().disabled).toBe(true);
+  });
+
+  it('searches by an image pasted into the keyword field', async () => {
+    // jsdom has no object URLs.
+    vi.stubGlobal(
+      'URL',
+      class extends URL {
+        static createObjectURL = () => 'blob:pasted';
+      },
+    );
+    const setImageQuery = vi.fn();
+    render(<ArtTimeSetup selection={selection({ setImageQuery })} onStart={vi.fn()} />);
+    // jsdom's File has no arrayBuffer().
+    const file = {
+      size: 2,
+      type: 'image/png',
+      arrayBuffer: async () => new Uint8Array([7, 8]).buffer,
+    };
+
+    await act(async () => {
+      fireEvent.paste(screen.getByPlaceholderText('Search photos...'), {
+        clipboardData: { items: [{ kind: 'file', type: 'image/png', getAsFile: () => file }] },
+      });
+    });
+
+    expect(setImageQuery).toHaveBeenCalledWith({
+      bytes: new Uint8Array([7, 8]),
+      previewUrl: 'blob:pasted',
+    });
+  });
+
+  it('shows an attached image in place of the keywords and clears it', () => {
+    const setImageQuery = vi.fn();
+    const imageQuery = { bytes: new Uint8Array([1]), previewUrl: 'blob:query' };
+    render(<ArtTimeSetup selection={selection({ imageQuery, setImageQuery })} onStart={vi.fn()} />);
+
+    expect(screen.getByPlaceholderText<HTMLInputElement>('Similar to image').disabled).toBe(true);
+    expect(screen.getByAltText('Query image').getAttribute('src')).toBe('blob:query');
+    fireEvent.click(screen.getByTitle('Clear image search'));
+    expect(setImageQuery).toHaveBeenCalledWith(null);
   });
 });

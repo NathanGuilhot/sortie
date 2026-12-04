@@ -40,6 +40,9 @@ interface Pool {
 
 export function useArtTimeSelection() {
   const [text, setText] = useState('');
+  const [imageQuery, setImageQuery] = useState<{ bytes: Uint8Array; previewUrl: string } | null>(
+    null,
+  );
   const [boards, setBoards] = useState<string[]>([]);
   const [colors, setColors] = useState<string[]>([]);
   const [favorites, setFavorites] = useState(false);
@@ -59,10 +62,16 @@ export function useArtTimeSelection() {
         showHidden: false,
         dateRange: { start: null, end: null },
         originFilter: null,
-        imageBytes: null,
+        imageBytes: imageQuery?.bytes ?? null,
       }),
-    [text, boards, colors, favorites],
+    [text, imageQuery, boards, colors, favorites],
   );
+
+  // Revoke each preview URL once replaced or unmounted.
+  useEffect(() => {
+    if (!imageQuery) return;
+    return () => URL.revokeObjectURL(imageQuery.previewUrl);
+  }, [imageQuery]);
 
   const lastQueryRef = useRef<Query | null>(null);
   useEffect(() => {
@@ -112,6 +121,8 @@ export function useArtTimeSelection() {
   return {
     text,
     setText,
+    imageQuery,
+    setImageQuery,
     boards,
     setBoards,
     colors,

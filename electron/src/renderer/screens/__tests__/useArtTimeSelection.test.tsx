@@ -80,6 +80,28 @@ describe('useArtTimeSelection', () => {
     expect(result.current.matchLabel).toBe(`${MAX_SESSION_IMAGES}+`);
   });
 
+  it('searches by an attached image and revokes its preview once cleared', async () => {
+    // jsdom has no object URLs.
+    const revoke = vi.fn();
+    vi.stubGlobal(
+      'URL',
+      class extends URL {
+        static revokeObjectURL = revoke;
+      },
+    );
+    const { result } = setup(libraryOf(MAX_SESSION_IMAGES));
+    await settle();
+    const bytes = new Uint8Array([1, 2, 3]);
+
+    act(() => result.current.setImageQuery({ bytes, previewUrl: 'blob:query' }));
+    await settle();
+
+    expect(query.mock.calls.at(-1)![0]).toMatchObject({ imageBytes: bytes, offset: 0 });
+
+    act(() => result.current.setImageQuery(null));
+    expect(revoke).toHaveBeenCalledWith('blob:query');
+  });
+
   it('deals a keyword session from the top 50 matches, then from the rest', async () => {
     const { result } = setup(libraryOf(MAX_SESSION_IMAGES));
     act(() => result.current.setText('hands'));
