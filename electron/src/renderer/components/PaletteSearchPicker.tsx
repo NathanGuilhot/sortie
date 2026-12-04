@@ -156,32 +156,18 @@ function ColorWheel({
 
 function ColorSlot({
   hex,
-  onPick,
+  onToggle,
   onClear,
 }: {
   hex: string | null;
-  onPick: (hex: string) => void;
+  onToggle: () => void;
   onClear: () => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const slotRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const handler = (e: MouseEvent) => {
-      if (slotRef.current && !slotRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, [open]);
-
   return (
-    <div ref={slotRef} className="relative">
+    <div className="relative">
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={onToggle}
         className="w-9 h-9 rounded-full border border-gray-200 shadow-sm hover:scale-105 transition-transform"
         style={{
           backgroundColor: hex ?? 'transparent',
@@ -204,36 +190,15 @@ function ColorSlot({
           ×
         </button>
       )}
-      {open && (
-        <div className="absolute z-30 top-11 left-0 bg-white rounded-xl border border-gray-200 shadow-xl p-3 w-64">
-          <ColorWheel initialHex={hex} onPick={onPick} />
-          <div className="mt-3 grid grid-cols-6 gap-1.5">
-            {PRESETS.map((c) => (
-              <button
-                key={c}
-                type="button"
-                onClick={() => {
-                  onPick(c);
-                  setOpen(false);
-                }}
-                className="w-7 h-7 rounded-full border border-gray-200 hover:scale-110 transition-transform"
-                style={{ backgroundColor: c }}
-                title={c}
-              />
-            ))}
-          </div>
-          {hex && (
-            <div className="mt-3 text-center text-xs font-mono text-gray-500">
-              {hex.toUpperCase()}
-            </div>
-          )}
-        </div>
-      )}
     </div>
   );
 }
 
 export function PaletteSearchPicker({ colors, onChange }: PaletteSearchPickerProps) {
+  const [openIdx, setOpenIdx] = useState<number | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+
   const slots: (string | null)[] = [];
   for (let i = 0; i < MAX_SLOTS; i++) slots.push(colors[i] ?? null);
 
@@ -243,24 +208,77 @@ export function PaletteSearchPicker({ colors, onChange }: PaletteSearchPickerPro
     onChange(next.filter((c): c is string => c !== null));
   };
 
+  useEffect(() => {
+    if (openIdx === null) return;
+    // The picker sits in scrollable panels (search filters, Art Time sidebar),
+    // so it lives in the layout flow and scrolls into view instead of floating
+    // over the panel's edge, where it would be clipped.
+    panelRef.current?.scrollIntoView({ block: 'nearest' });
+    const handler = (e: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+        setOpenIdx(null);
+      }
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [openIdx]);
+
+  const openHex = openIdx === null ? null : slots[openIdx];
+
   return (
-    <div className="flex items-center gap-2">
-      {slots.map((hex, idx) => (
-        <ColorSlot
-          key={idx}
-          hex={hex}
-          onPick={(c) => setSlot(idx, c)}
-          onClear={() => setSlot(idx, null)}
-        />
-      ))}
-      {colors.length > 0 && (
-        <button
-          type="button"
-          onClick={() => onChange([])}
-          className="ml-1 text-xs text-gray-400 hover:text-gray-600"
+    <div ref={rootRef}>
+      <div className="flex items-center gap-2">
+        {slots.map((hex, idx) => (
+          <ColorSlot
+            key={idx}
+            hex={hex}
+            onToggle={() => setOpenIdx((current) => (current === idx ? null : idx))}
+            onClear={() => {
+              setSlot(idx, null);
+              setOpenIdx(null);
+            }}
+          />
+        ))}
+        {colors.length > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              onChange([]);
+              setOpenIdx(null);
+            }}
+            className="ml-1 text-xs text-gray-400 hover:text-gray-600"
+          >
+            Clear
+          </button>
+        )}
+      </div>
+      {openIdx !== null && (
+        <div
+          ref={panelRef}
+          className="mt-2 bg-white rounded-xl border border-gray-200 shadow-xl p-3 w-64"
         >
-          Clear
-        </button>
+          <ColorWheel key={openIdx} initialHex={openHex} onPick={(c) => setSlot(openIdx, c)} />
+          <div className="mt-3 grid grid-cols-6 gap-1.5">
+            {PRESETS.map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => {
+                  setSlot(openIdx, c);
+                  setOpenIdx(null);
+                }}
+                className="w-7 h-7 rounded-full border border-gray-200 hover:scale-110 transition-transform"
+                style={{ backgroundColor: c }}
+                title={c}
+              />
+            ))}
+          </div>
+          {openHex && (
+            <div className="mt-3 text-center text-xs font-mono text-gray-500">
+              {openHex.toUpperCase()}
+            </div>
+          )}
+        </div>
       )}
     </div>
   );
