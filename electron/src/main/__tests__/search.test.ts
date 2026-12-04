@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createTestDb, seedImage } from 'pipeline';
+import { createTestDb, hexToOklab, seedFolder, seedImage, type TestDb } from 'pipeline';
 import { CLIP_EMBEDDING_DIM } from 'shared';
-import type { Image, SearchResult } from 'shared';
+import type { Image, Query, SearchResult } from 'shared';
 import { DatabaseSearchService } from '../database/search';
 
 function image(id: number): Image {
@@ -326,6 +326,216 @@ describe('DatabaseSearchService OCR text search', () => {
 
       expect(images.filter((result) => result.ocrMatch)).toHaveLength(2);
       expect(images.slice(2).map((result) => result.id)).toEqual(visualIds.slice(0, 2));
+    } finally {
+      t.close();
+    }
+  });
+});
+
+const RED = '#ff0000';
+const BLUE = '#0000ff';
+
+function searchIds(t: TestDb) {
+  const service = new DatabaseSearchService({
+    requireDb: () => t.manager,
+    getEmbedder: () =>
+      ({
+        embedText: async () => clipVector(0),
+        embedImage: async () => clipVector(0),
+      }) as unknown as ReturnType<
+        ConstructorParameters<typeof DatabaseSearchService>[0]['getEmbedder']
+      >,
+    getOrBuildShuffledIds: (_cacheKey, loadIds) => loadIds(),
+    fetchImagesByIdsInOrder: (ids) => ids.map((id) => image(id)) as SearchResult[],
+  });
+  return async (query: Query) =>
+    (await service.queryImages(query)).images.map((result) => result.id);
+}
+
+function paint(t: TestDb, id: number, hex: string) {
+  t.manager.palettes.insertPalette(id, [{ hex, rgb: [0, 0, 0], lab: hexToOklab(hex)!, weight: 1 }]);
+}
+
+function writeSale(t: TestDb, id: number) {
+  t.manager.ocr.saveImageOcr(id, [
+    { text: 'sale', bbox: { x: 0, y: 0, width: 1, height: 1 }, confidence: 1 },
+  ]);
+}
+
+describe('DatabaseSearchService filters in every search mode', () => {
+  const inRange = { start: '2020-01-01T00:00:00.000Z', end: '2020-12-31T00:00:00.000Z' };
+
+  const modes: Record<string, Query> = {
+    'no search': {},
+    keyword: { text: 'sale' },
+    'quoted text': { text: '"sale"' },
+    'similar image': { imageBytes: new Uint8Array([1]) },
+    color: { palette: [RED] },
+  };
+
+  const filtersFor = (folderId: number): Record<string, Query> => ({
+    favorites: { favorites: true },
+    folder: { folderId },
+    board: { tags: ['cats'] },
+    'origin kind': { origin: { kind: 'downloaded' } },
+    'origin domain': { origin: { domain: 'tumblr.com' } },
+    'date range': { dateRange: inRange },
+    color: { palette: [RED] },
+  });
+
+  interface Traits {
+    favorite: boolean;
+    inFolder: boolean;
+    board: boolean;
+    kind: 'downloaded' | 'screenshot';
+    domain: string;
+    capturedAt: string;
+    color: string;
+    hidden: boolean;
+    searchable: boolean;
+  }
+
+  const matching: Traits = {
+    favorite: true,
+    inFolder: true,
+    board: true,
+    kind: 'downloaded',
+    domain: 'tumblr.com',
+    capturedAt: '2020-06-01T00:00:00.000Z',
+    color: RED,
+    hidden: false,
+    searchable: true,
+  };
+
+  function seedLibrary() {
+    const t = createTestDb();
+    const folderId = seedFolder(t, '/lib');
+    let count = 0;
+    const add = (traits: Partial<Traits>) => {
+      const trait = { ...matching, ...traits };
+      const id = seedImage(t, `${trait.inFolder ? '/lib' : '/other'}/${count++}.jpg`, {
+        hidden: trait.hidden,
+        originKind: trait.kind,
+        originDomain: trait.domain,
+        capturedAt: trait.capturedAt,
+      });
+      if (trait.favorite) t.raw.prepare('UPDATE images SET favorite = 1 WHERE id = ?').run(id);
+      if (trait.board) t.manager.tags.setUserTags(id, ['cats']);
+      paint(t, id, trait.color);
+      if (trait.searchable) {
+        t.manager.vectors.insertEmbedding(id, clipVector(0.01));
+        writeSale(t, id);
+      }
+      return id;
+    };
+
+    const target = add({});
+    const misses: Record<string, number> = {
+      favorites: add({ favorite: false }),
+      folder: add({ inFolder: false }),
+      board: add({ board: false }),
+      'origin kind': add({ kind: 'screenshot' }),
+      'origin domain': add({ domain: 'x.com' }),
+      'date range': add({ capturedAt: '2010-06-01T00:00:00.000Z' }),
+      color: add({ color: BLUE }),
+    };
+    const hidden = add({ hidden: true });
+    // A color keeps its 409 closest images, so the blue one drops out only behind this many.
+    for (let index = 0; index < 450; index++) {
+      add({ favorite: false, inFolder: false, board: false, color: '#f01010', searchable: false });
+    }
+
+    return { t, folderId, target, misses, hidden, search: searchIds(t) };
+  }
+
+  const cases = Object.keys(modes).flatMap((mode) =>
+    Object.keys(filtersFor(0)).map((filter) => [mode, filter] as const),
+  );
+
+  it.each(cases)('%s with the %s filter', async (mode, filter) => {
+    const { t, folderId, target, misses, search } = seedLibrary();
+    try {
+      const ids = await search({ ...modes[mode], ...filtersFor(folderId)[filter] });
+
+      expect(ids).toContain(target);
+      expect(ids).not.toContain(misses[filter]);
+    } finally {
+      t.close();
+    }
+  });
+
+  it.each(Object.keys(modes))(
+    '%s combines every filter; a color only reorders a small set',
+    async (mode) => {
+      const { t, folderId, target, misses, search } = seedLibrary();
+      try {
+        const ids = await search({
+          ...modes[mode],
+          favorites: true,
+          folderId,
+          tags: ['cats'],
+          origin: { kind: 'downloaded', domain: 'tumblr.com' },
+          dateRange: inRange,
+          palette: [RED],
+        });
+
+        expect(ids).toEqual([target, misses.color]);
+      } finally {
+        t.close();
+      }
+    },
+  );
+
+  it.each(Object.keys(modes))('%s shows hidden images only on request', async (mode) => {
+    const { t, hidden, search } = seedLibrary();
+    try {
+      expect(await search(modes[mode])).not.toContain(hidden);
+      expect(await search({ ...modes[mode], includeHidden: true })).toContain(hidden);
+    } finally {
+      t.close();
+    }
+  });
+});
+
+describe('DatabaseSearchService search inside a small folder', () => {
+  function seedFolderBehind(count: number, seedOther: (t: TestDb, id: number) => void) {
+    const t = createTestDb();
+    const folderId = seedFolder(t, '/lib');
+    const inFolder = seedImage(t, '/lib/1.jpg');
+    paint(t, inFolder, '#e00000');
+    writeSale(t, inFolder);
+    t.manager.vectors.insertEmbedding(inFolder, clipVector(0.5));
+    for (let index = 0; index < count; index++) {
+      seedOther(t, seedImage(t, `/other/${index}.jpg`));
+    }
+    return { t, folderId, inFolder, search: searchIds(t) };
+  }
+
+  it('finds a similar image behind many closer ones elsewhere', async () => {
+    const { t, folderId, inFolder, search } = seedFolderBehind(300, (t, id) =>
+      t.manager.vectors.insertEmbedding(id, clipVector(0.01)),
+    );
+    try {
+      expect(await search({ imageBytes: new Uint8Array([1]), folderId })).toEqual([inFolder]);
+    } finally {
+      t.close();
+    }
+  });
+
+  it('finds a color match behind many closer ones elsewhere', async () => {
+    const { t, folderId, inFolder, search } = seedFolderBehind(500, (t, id) => paint(t, id, RED));
+    try {
+      expect(await search({ palette: [RED], folderId })).toEqual([inFolder]);
+      expect(await search({ text: 'sale', palette: [RED], folderId })).toEqual([inFolder]);
+    } finally {
+      t.close();
+    }
+  });
+
+  it('finds a text match behind many newer ones elsewhere', async () => {
+    const { t, folderId, inFolder, search } = seedFolderBehind(2100, writeSale);
+    try {
+      expect(await search({ text: '"sale"', folderId })).toEqual([inFolder]);
     } finally {
       t.close();
     }

@@ -14,6 +14,9 @@ import { ocrRowToBlock } from '../database-ocr';
 
 // Most images checked for an exact text match per search.
 const OCR_CANDIDATE_LIMIT = 2000;
+// Most images a color search returns: sqlite-vec caps k at 4096, and it reads
+// 10 palette rows per image.
+const PALETTE_CANDIDATE_LIMIT = 409;
 
 interface ScoredMatch {
   imageId: number;
@@ -38,23 +41,32 @@ export class DatabaseSearchService {
     const text = parseSearchText(query.text ?? '');
     const hasBytes = !!query.imageBytes && query.imageBytes.byteLength > 0;
     const hasPalette = !!query.palette && query.palette.length > 0;
-    const setIds = this.buildSetFilterIds(query);
-
-    if (hasBytes) {
-      const embedding = await this.deps.getEmbedder().embedImage(Buffer.from(query.imageBytes!));
-      const results = this.hydrateScoredResults(
-        this.embeddingMatches(embedding, setIds, offset + limit).slice(offset, offset + limit),
-      );
-      return { images: results, total: results.length };
-    }
-
-    if (hasSearchText(text)) {
-      const results = await this.textQuery(text, query, setIds, limit, offset);
-      return { images: results, total: results.length };
-    }
+    const hasSearch = hasBytes || hasSearchText(text);
+    let setIds = this.buildSetFilterIds(query);
+    let colorRank: Map<number, number> | null = null;
 
     if (hasPalette) {
-      const results = this.paletteQuery(query.palette!, setIds, limit, offset);
+      const colorMatches = this.paletteMatches(query.palette!, setIds);
+      if (!hasSearch) {
+        const results = this.hydrateScoredResults(colorMatches.slice(offset, offset + limit));
+        return { images: results, total: results.length };
+      }
+      // With text or an image, keep the images a color search alone returns, closest color first.
+      setIds = colorMatches.map((match) => match.imageId);
+      colorRank = new Map(setIds.map((id, rank) => [id, rank]));
+    }
+
+    if (hasSearch) {
+      let results: SearchResult[];
+      if (hasBytes) {
+        const embedding = await this.deps.getEmbedder().embedImage(Buffer.from(query.imageBytes!));
+        results = this.hydrateScoredResults(
+          this.embeddingMatches(embedding, setIds, offset + limit).slice(offset, offset + limit),
+        );
+      } else {
+        results = await this.textQuery(text, query, setIds, limit, offset);
+      }
+      if (colorRank) results.sort((a, b) => colorRank.get(a.id)! - colorRank.get(b.id)!);
       return { images: results, total: results.length };
     }
 
@@ -105,13 +117,6 @@ export class DatabaseSearchService {
     return `set:${parts.join('|')}`;
   }
 
-  private scoredOverfetch(limit: number, setIds: number[] | null, cap: number): number {
-    const desired = setIds
-      ? Math.min(Math.max(limit * 50, 500), Math.max(setIds.length, limit + 100))
-      : limit + 100;
-    return Math.min(desired, cap);
-  }
-
   private hydrateScoredResults(matches: ScoredMatch[]): SearchResult[] {
     if (matches.length === 0) return [];
 
@@ -130,16 +135,17 @@ export class DatabaseSearchService {
   ): ScoredMatch[] {
     const db = this.deps.requireDb();
     const threshold = 1.3;
-    const vecLimit = 4096;
-    const k = this.scoredOverfetch(wanted, setIds, vecLimit);
-    const setIdSet = setIds ? new Set(setIds) : null;
-
-    const kept: ScoredMatch[] = [];
-    for (const match of db.vectors.findNearestVisibleImages(embedding, k, threshold)) {
-      if (setIdSet && !setIdSet.has(match.rowid)) continue;
-      kept.push({ imageId: match.rowid, distance: match.distance });
+    if (!setIds) {
+      return db.vectors
+        .findNearestVisibleImages(embedding, Math.min(wanted + 100, 4096), threshold)
+        .map((match) => ({ imageId: match.rowid, distance: match.distance }));
     }
-    return kept;
+    // Rank the whole set: the nearest images of the library can all fall outside it.
+    return [...db.vectors.distancesForImages(embedding, setIds)]
+      .filter(([, distance]) => distance < threshold)
+      .sort(([, left], [, right]) => left - right)
+      .slice(0, wanted)
+      .map(([imageId, distance]) => ({ imageId, distance }));
   }
 
   /**
@@ -156,13 +162,11 @@ export class DatabaseSearchService {
     const matches = new Map<number, OcrSearchMatch>();
     if (terms.length === 0) return matches;
 
-    const setIdSet = setIds ? new Set(setIds) : null;
-    const candidates = db.ocr
-      .findImagesWithText(terms, {
-        includeHidden: !!query.includeHidden,
-        limit: OCR_CANDIDATE_LIMIT,
-      })
-      .filter((id) => !setIdSet || setIdSet.has(id));
+    const candidates = db.ocr.findImagesWithText(terms, {
+      includeHidden: !!query.includeHidden,
+      limit: OCR_CANDIDATE_LIMIT,
+      imageIds: setIds ?? undefined,
+    });
     const blocksByImage = db.ocr.getBlocksForImages(candidates);
 
     for (const imageId of candidates) {
@@ -240,12 +244,8 @@ export class DatabaseSearchService {
     return this.hydrateScoredResults(merged.slice(offset, offset + limit));
   }
 
-  private paletteQuery(
-    hexColors: string[],
-    setIds: number[] | null,
-    limit: number,
-    offset: number,
-  ): SearchResult[] {
+  /** Images closest to every picked color, best first. */
+  private paletteMatches(hexColors: string[], setIds: number[] | null): ScoredMatch[] {
     const db = this.deps.requireDb();
     const labs: Array<[number, number, number]> = [];
     for (const hex of hexColors) {
@@ -254,23 +254,12 @@ export class DatabaseSearchService {
     }
     if (labs.length === 0) return [];
 
-    const paletteLimitCap = 409;
-    const overfetch = this.scoredOverfetch(offset + limit, setIds, paletteLimitCap);
-    const ranked = db.palettes.findImagesByColors(labs, overfetch);
-    const setIdSet = setIds ? new Set(setIds) : null;
-    const kept: Array<{ imageId: number; score: number }> = [];
-
-    for (const match of ranked) {
-      if (setIdSet && !setIdSet.has(match.imageId)) continue;
-      kept.push(match);
-    }
-
-    return this.hydrateScoredResults(
-      kept.slice(offset, offset + limit).map((match) => ({
-        imageId: match.imageId,
-        distance: match.score,
-      })),
-    );
+    const ranked = setIds
+      ? db.palettes.findImagesByColorsAmong(labs, setIds)
+      : db.palettes.findImagesByColors(labs, PALETTE_CANDIDATE_LIMIT);
+    return ranked
+      .slice(0, PALETTE_CANDIDATE_LIMIT)
+      .map((match) => ({ imageId: match.imageId, distance: match.score }));
   }
 
   async findSimilarImages(imageId: number, limit: number = 20): Promise<SearchResult[]> {
