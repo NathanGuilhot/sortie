@@ -73,7 +73,7 @@ export class DatabaseOcrRepository {
    */
   findImagesWithText(
     terms: string[],
-    options: { includeHidden: boolean; limit: number },
+    options: { includeHidden: boolean; limit: number; imageIds?: number[] },
   ): number[] {
     const long = terms.filter((term) => [...term].length >= MIN_TRIGRAM_LENGTH);
     const short = terms.filter((term) => [...term].length < MIN_TRIGRAM_LENGTH);
@@ -89,6 +89,10 @@ export class DatabaseOcrRepository {
     for (const term of short) {
       where.push("f.text LIKE ? ESCAPE '\\'");
       params.push(`%${term.replace(/[\\%_]/g, (char) => `\\${char}`)}%`);
+    }
+    if (options.imageIds) {
+      where.push('i.id IN (SELECT value FROM json_each(?))');
+      params.push(JSON.stringify(options.imageIds));
     }
     params.push(options.limit);
     const rows = this.db

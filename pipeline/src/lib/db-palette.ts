@@ -123,4 +123,33 @@ export class DatabasePaletteRepository {
     aggregated.sort((left, right) => left.score - right.score);
     return aggregated.slice(0, limit);
   }
+
+  /** Like `findImagesByColors`, but ranks every listed image. */
+  findImagesByColorsAmong(
+    queryLabs: Array<[number, number, number]>,
+    imageIds: number[],
+  ): Array<{ imageId: number; score: number }> {
+    if (!this.vecLoaded || imageIds.length === 0) return [];
+
+    const closest = this.db.prepare(`
+      SELECT pc.image_id AS imageId, MIN(vec_distance_l2(v.lab, ?)) AS distance
+      FROM palette_colors pc
+      JOIN vec_palette v ON v.rowid = pc.id
+      WHERE pc.image_id IN (SELECT value FROM json_each(?))
+      GROUP BY pc.image_id
+    `);
+    const ids = JSON.stringify(imageIds);
+    const scores = new Map<number, number>();
+    for (const lab of queryLabs) {
+      const rows = closest.all(new Float32Array(lab), ids) as Array<{
+        imageId: number;
+        distance: number;
+      }>;
+      for (const row of rows)
+        scores.set(row.imageId, (scores.get(row.imageId) ?? 0) + row.distance);
+    }
+    return [...scores]
+      .map(([imageId, score]) => ({ imageId, score }))
+      .sort((left, right) => left.score - right.score);
+  }
 }
