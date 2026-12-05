@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { DndProvider, useDrag, useDrop } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -137,6 +137,39 @@ export function BoardDetailScreen() {
   };
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const suggestionsRef = useRef<HTMLDivElement>(null);
+  // Screen top of the suggestions row to hold while adding from it, so the
+  // board grows upward and the row stays under the cursor. Cleared as soon as
+  // the user scrolls on their own.
+  const heldSuggestionsTopRef = useRef<number | null>(null);
+
+  const handleSuggestionAdd = () => {
+    heldSuggestionsTopRef.current = suggestionsRef.current?.getBoundingClientRect().top ?? null;
+  };
+
+  useLayoutEffect(() => {
+    const held = heldSuggestionsTopRef.current;
+    const scrollEl = scrollContainerRef.current;
+    const row = suggestionsRef.current;
+    if (held === null || !scrollEl || !row) return;
+    scrollEl.scrollTop += row.getBoundingClientRect().top - held;
+  }, [images]);
+
+  useEffect(() => {
+    heldSuggestionsTopRef.current = null;
+    const scrollEl = scrollContainerRef.current;
+    if (!scrollEl) return;
+    const release = () => {
+      heldSuggestionsTopRef.current = null;
+    };
+    const events = ['wheel', 'touchmove', 'mousedown'] as const;
+    events.forEach((type) => scrollEl.addEventListener(type, release, { passive: true }));
+    window.addEventListener('keydown', release);
+    return () => {
+      events.forEach((type) => scrollEl.removeEventListener(type, release));
+      window.removeEventListener('keydown', release);
+    };
+  }, [tagId]);
 
   return (
     <DndProvider backend={HTML5Backend}>
@@ -211,8 +244,12 @@ export function BoardDetailScreen() {
           )}
 
           {Number.isFinite(tagId) && images.length > 0 && (
-            <div className="px-4">
-              <BoardSuggestionsRow tagId={tagId} excludeIds={images.map((img) => img.id)} />
+            <div ref={suggestionsRef} className="px-4">
+              <BoardSuggestionsRow
+                tagId={tagId}
+                excludeIds={images.map((img) => img.id)}
+                onAdd={handleSuggestionAdd}
+              />
             </div>
           )}
         </div>

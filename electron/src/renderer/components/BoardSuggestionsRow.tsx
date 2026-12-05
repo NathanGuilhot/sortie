@@ -12,9 +12,10 @@ const THUMB_FETCH_WIDTH = 200;
 interface BoardSuggestionsRowProps {
   tagId: number;
   excludeIds: number[];
+  onAdd?: () => void;
 }
 
-export function BoardSuggestionsRow({ tagId, excludeIds }: BoardSuggestionsRowProps) {
+export function BoardSuggestionsRow({ tagId, excludeIds, onAdd }: BoardSuggestionsRowProps) {
   const addToBoard = useImageStore((s) => s.addToBoard);
   const [suggestions, setSuggestions] = useState<Image[]>([]);
   const [loading, setLoading] = useState(false);
@@ -37,6 +38,7 @@ export function BoardSuggestionsRow({ tagId, excludeIds }: BoardSuggestionsRowPr
   const visible = suggestions.filter((img) => !excludeIds.includes(img.id));
 
   const handleAdd = async (image: Image) => {
+    onAdd?.();
     setSuggestions((prev) => prev.filter((img) => img.id !== image.id));
     await addToBoard(image.id, tagId);
   };
