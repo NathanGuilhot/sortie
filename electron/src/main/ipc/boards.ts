@@ -22,8 +22,8 @@ export function registerBoardHandlers({ dbService }: MainIpcContext): void {
     return { success: true };
   });
 
-  handleInvoke('boardsGetImageSuggestions', async (_event, { tagId }) => {
-    return await dbService.boards.getBoardImageSuggestions(tagId);
+  handleInvoke('boardsGetImageSuggestions', async (_event, { tagId, excludeIds }) => {
+    return await dbService.boards.getBoardImageSuggestions(tagId, excludeIds);
   });
 
   handleInvoke('boardsAddImage', async (_event, { imageId, tagId }) => {

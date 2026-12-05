@@ -35,10 +35,10 @@ export class DatabaseBoardsService {
     this.deps.invalidateMetadataCaches();
   }
 
-  async getBoardImageSuggestions(tagId: number): Promise<Image[]> {
+  async getBoardImageSuggestions(tagId: number, excludeIds: number[] = []): Promise<Image[]> {
     const suggestions = await this.deps
       .getSuggestionEngine()
-      .generateImageSuggestionsForBoard(tagId, 20);
+      .generateImageSuggestionsForBoard(tagId, 20, excludeIds);
     if (suggestions.length === 0) return [];
     return this.deps.fetchImagesByIdsInOrder(suggestions.map((suggestion) => suggestion.imageId));
   }

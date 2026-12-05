@@ -246,6 +246,7 @@ export function BoardDetailScreen() {
           {Number.isFinite(tagId) && images.length > 0 && (
             <div ref={suggestionsRef} className="px-4">
               <BoardSuggestionsRow
+                key={tagId}
                 tagId={tagId}
                 excludeIds={images.map((img) => img.id)}
                 onAdd={handleSuggestionAdd}

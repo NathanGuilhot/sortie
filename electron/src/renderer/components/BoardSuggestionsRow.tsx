@@ -3,7 +3,7 @@ import { Image } from 'shared';
 import { useImageStore } from '../stores/imageStore';
 import { isGif } from './gif-utils';
 import { GifBadge } from './gif';
-import { BulbIcon, XIcon } from './icons';
+import { BulbIcon, RefreshIcon, XIcon } from './icons';
 import { buildSortieFileUrl, buildSortieThumbUrl } from './sortieImageUrl';
 
 const THUMB_SIZE = 96;
@@ -18,21 +18,32 @@ interface BoardSuggestionsRowProps {
 export function BoardSuggestionsRow({ tagId, excludeIds, onAdd }: BoardSuggestionsRowProps) {
   const addToBoard = useImageStore((s) => s.addToBoard);
   const [suggestions, setSuggestions] = useState<Image[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [exhausted, setExhausted] = useState(false);
 
-  const fetchSuggestions = useCallback(async () => {
-    setLoading(true);
-    try {
-      const results = await window.sortieAPI.boards.getImageSuggestions(tagId);
-      setSuggestions(results);
-    } finally {
-      setLoading(false);
-    }
-  }, [tagId]);
+  // Appends the next best matches; the search leaves out `shownIds` as well as
+  // board and dismissed images, so an empty result means nothing is left.
+  const fetchSuggestions = useCallback(
+    async (shownIds: number[]) => {
+      setLoading(true);
+      try {
+        const results = await window.sortieAPI.boards.getImageSuggestions(tagId, shownIds);
+        // Dedupe: StrictMode runs the first fetch twice in dev, and both append.
+        setSuggestions((prev) => {
+          const seen = new Set(prev.map((img) => img.id));
+          return [...prev, ...results.filter((img) => !seen.has(img.id))];
+        });
+        setExhausted(results.length === 0);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [tagId],
+  );
 
   useEffect(() => {
     if (!Number.isFinite(tagId)) return;
-    void fetchSuggestions();
+    void fetchSuggestions([]);
   }, [tagId, fetchSuggestions]);
 
   const visible = suggestions.filter((img) => !excludeIds.includes(img.id));
@@ -48,7 +59,7 @@ export function BoardSuggestionsRow({ tagId, excludeIds, onAdd }: BoardSuggestio
     await window.sortieAPI.dismissSuggestion(imageId, tagId);
   };
 
-  if (!loading && visible.length === 0) return null;
+  if (!loading && exhausted && visible.length === 0) return null;
 
   return (
     <div className="mt-8 border-t border-gray-200 pt-5">
@@ -105,6 +116,18 @@ export function BoardSuggestionsRow({ tagId, excludeIds, onAdd }: BoardSuggestio
                   </div>
                 );
               })}
+          {!exhausted && !(loading && visible.length === 0) && (
+            <button
+              onClick={() => void fetchSuggestions(suggestions.map((img) => img.id))}
+              disabled={loading}
+              style={{ width: THUMB_SIZE, height: THUMB_SIZE }}
+              className="flex-shrink-0 flex flex-col items-center justify-center gap-1 rounded-md border border-dashed border-gray-300 text-xs text-gray-500 transition-colors hover:border-gray-400 hover:text-gray-700 disabled:cursor-default"
+              title="Find more suggestions"
+            >
+              <RefreshIcon className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+              More
+            </button>
+          )}
         </div>
       </div>
     </div>

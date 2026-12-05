@@ -18,7 +18,7 @@ export interface BoardsApi {
     list: () => Promise<Board[]>;
     get: (tagId: number) => Promise<Board | null>;
     getImages: (tagId: number, limit?: number, offset?: number) => Promise<ImagePage<Image>>;
-    getImageSuggestions: (tagId: number) => Promise<Image[]>;
+    getImageSuggestions: (tagId: number, excludeIds?: number[]) => Promise<Image[]>;
     reorder: (tagId: number, orderedImageIds: number[]) => Promise<{ success: boolean }>;
     addImage: (imageId: number, tagId: number) => Promise<{ success: boolean }>;
     addImages: (imageIds: number[], tagId: number) => Promise<{ success: boolean }>;
@@ -52,7 +52,7 @@ export interface BoardInvokeArgsByKey {
   boardsList: undefined;
   boardsGet: { tagId: number };
   boardsGetImages: { tagId: number; limit?: number; offset?: number };
-  boardsGetImageSuggestions: { tagId: number };
+  boardsGetImageSuggestions: { tagId: number; excludeIds?: number[] };
   boardsReorder: { tagId: number; orderedImageIds: number[] };
   boardsAddImage: { imageId: number; tagId: number };
   boardsAddImages: { imageIds: number[]; tagId: number };

@@ -8,7 +8,8 @@ export function createBoardApi(): Pick<SortieAPI, 'boards'> {
       get: (tagId: number) => invokeWithTagId('boardsGet', tagId),
       getImages: (tagId: number, limit?: number, offset?: number) =>
         invoke('boardsGetImages', { tagId, limit, offset }),
-      getImageSuggestions: (tagId: number) => invokeWithTagId('boardsGetImageSuggestions', tagId),
+      getImageSuggestions: (tagId: number, excludeIds?: number[]) =>
+        invoke('boardsGetImageSuggestions', { tagId, excludeIds }),
       reorder: (tagId: number, orderedImageIds: number[]) =>
         invoke('boardsReorder', { tagId, orderedImageIds }),
       addImage: (imageId: number, tagId: number) => invoke('boardsAddImage', { imageId, tagId }),

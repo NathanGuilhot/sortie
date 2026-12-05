@@ -107,6 +107,7 @@ export class SuggestionEngine {
   async generateImageSuggestionsForBoard(
     tagId: number,
     topK: number = 20,
+    excludeIds: number[] = [],
   ): Promise<ImageSuggestion[]> {
     const boardImageIds = this.db.tags.getBoardImageIds(tagId);
     if (boardImageIds.length === 0) return [];
@@ -125,15 +126,16 @@ export class SuggestionEngine {
     }
     for (let d = 0; d < dim; d++) centroid[d] /= boardEmbeddings.length;
 
-    const boardSet = new Set(boardImageIds);
-    const dismissedSet = new Set(
-      this.db.tags.getDismissedSuggestionsByTag(tagId).map((r) => r.image_id),
-    );
+    const skipSet = new Set([
+      ...boardImageIds,
+      ...this.db.tags.getDismissedSuggestionsByTag(tagId).map((r) => r.image_id),
+      ...excludeIds,
+    ]);
 
     const allRows = await this.getVisibleEmbeddings();
     const scored: ImageSuggestion[] = [];
     for (const row of allRows) {
-      if (boardSet.has(row.rowid) || dismissedSet.has(row.rowid)) continue;
+      if (skipSet.has(row.rowid)) continue;
       const sim = this.cosineSimilarity(centroid, row.embedding);
       scored.push({ imageId: row.rowid, confidence: sim });
     }
