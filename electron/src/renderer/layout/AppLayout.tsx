@@ -11,7 +11,7 @@ import {
   BookIcon,
   ClipboardIcon,
   SettingsIcon,
-  ClockIcon,
+  PaintbrushIcon,
 } from '../components/icons';
 import { useImageStore } from '../stores/imageStore';
 import { useEmbedderStore } from '../stores/embedderStore';
@@ -32,7 +32,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/folders', label: 'Folders', Icon: FolderIcon },
   { to: '/import', label: 'Add from web', Icon: BookIcon },
   { to: '/cleanup', label: 'Cleanup', Icon: ClipboardIcon },
-  { to: '/art-time', label: 'Art Time', Icon: ClockIcon },
+  { to: '/art-time', label: 'Art Time', Icon: PaintbrushIcon },
 ];
 
 /** Runs instead of navigating when the user clicks the nav item of the route already shown. */

@@ -95,11 +95,11 @@ export function PlusIcon(props: IconProps) {
   );
 }
 
-export function ClockIcon(props: IconProps) {
+export function PaintbrushIcon(props: IconProps) {
   return (
     <StrokeIcon {...props}>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 7v5l3 2" />
+      <path d="M14.5 13.5l6-7.5a2 2 0 00-2.5-2.5l-7.5 6" />
+      <path d="M10.5 9.5l4 4M9 12c-2.5 0-4 1.6-4 3.6 0 1.6-.8 2.9-2 3.4 3.6 1.4 9 .6 9-4" />
     </StrokeIcon>
   );
 }
