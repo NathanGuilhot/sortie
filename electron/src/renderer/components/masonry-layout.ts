@@ -190,3 +190,32 @@ export function getVisibleIndices(
   }
   return out;
 }
+
+// Shortest-column masonry that only keeps items fitting within maxHeight.
+// An item that would overflow is skipped, so a shorter item later in the list
+// can still take the remaining space.
+export function fitMasonryLayout<T extends MasonryItem>(
+  images: T[],
+  containerWidth: number,
+  columnCount: number,
+  gap: number,
+  maxHeight: number,
+): { items: { image: T; position: Position }[]; totalHeight: number } {
+  const items: { image: T; position: Position }[] = [];
+  if (containerWidth <= 0 || maxHeight <= 0) return { items, totalHeight: 0 };
+
+  const colWidth = (containerWidth - (columnCount - 1) * gap) / columnCount;
+  const columnHeights = Array.from<number>({ length: columnCount }).fill(0);
+
+  for (const image of images) {
+    const col = columnHeights.indexOf(Math.min(...columnHeights));
+    const aspect = image.width && image.height ? image.height / image.width : 0.75;
+    const height = colWidth * aspect;
+    const y = columnHeights[col] === 0 ? 0 : columnHeights[col] + gap;
+    if (y + height > maxHeight) continue;
+    items.push({ image, position: { x: col * (colWidth + gap), y, width: colWidth, height } });
+    columnHeights[col] = y + height;
+  }
+
+  return { items, totalHeight: Math.max(...columnHeights) };
+}

@@ -90,7 +90,7 @@ export function MetadataModal({
     setSimilarImages([]);
 
     window.sortieAPI
-      .findSimilarImages(image.id, 20)
+      .findSimilarImages(image.id, 40)
       .then((results: SearchResult[]) => {
         if (cancelled) return;
         cache.current.set(image.id, results);
@@ -301,17 +301,10 @@ export function MetadataModal({
       <div className="absolute inset-0 top-14 flex">
         {/* Left sidebar: similar images */}
         <div
-          className="w-[200px] flex-shrink-0 overflow-y-auto p-2 flex items-center"
-          style={{ overscrollBehavior: 'contain' }}
+          className="w-[200px] flex-shrink-0 overflow-hidden p-2"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="w-full">
-            <SimilarityGrid
-              images={leftImages}
-              onImageClick={handleSimilarImageClick}
-              columns={2}
-            />
-          </div>
+          <SimilarityGrid images={leftImages} onImageClick={handleSimilarImageClick} columns={2} />
         </div>
 
         {/* Center image */}
@@ -342,17 +335,10 @@ export function MetadataModal({
 
         {/* Right sidebar: similar images */}
         <div
-          className="w-[200px] flex-shrink-0 overflow-y-auto p-2 flex items-center"
-          style={{ overscrollBehavior: 'contain' }}
+          className="w-[200px] flex-shrink-0 overflow-hidden p-2"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="w-full">
-            <SimilarityGrid
-              images={rightImages}
-              onImageClick={handleSimilarImageClick}
-              columns={2}
-            />
-          </div>
+          <SimilarityGrid images={rightImages} onImageClick={handleSimilarImageClick} columns={2} />
         </div>
 
         {/* Metadata panel: overlaid on the right */}
