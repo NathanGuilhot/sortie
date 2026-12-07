@@ -1,4 +1,4 @@
-import type { AppSettingKey } from '../types';
+import type { AppSettingKey, UpdateCheckResult } from '../types';
 import { IPC_CHANNELS } from '../ipc-channels';
 
 export interface SystemApi {
@@ -16,6 +16,9 @@ export interface SystemApi {
     getVersion: () => Promise<string>;
     openExternal: (url: string) => Promise<{ success: boolean }>;
     showAboutPanel: () => Promise<void>;
+    checkForUpdate: () => Promise<UpdateCheckResult>;
+    /** True when the itch app installed Sortie and delivers its updates. */
+    isItchInstall: () => Promise<boolean>;
     onShowAbout: (callback: () => void) => () => void;
   };
 }
@@ -32,6 +35,8 @@ export const systemInvokeChannels = {
   appGetVersion: IPC_CHANNELS.app.getVersion,
   appOpenExternal: IPC_CHANNELS.app.openExternal,
   appShowAboutPanel: IPC_CHANNELS.app.showAboutPanel,
+  appCheckForUpdate: IPC_CHANNELS.app.checkForUpdate,
+  appIsItchInstall: IPC_CHANNELS.app.isItchInstall,
 } as const;
 
 export interface SystemInvokeArgsByKey {
@@ -46,6 +51,8 @@ export interface SystemInvokeArgsByKey {
   appGetVersion: undefined;
   appOpenExternal: { url: string };
   appShowAboutPanel: undefined;
+  appCheckForUpdate: undefined;
+  appIsItchInstall: undefined;
 }
 
 export interface SystemInvokeResultByKey {
@@ -60,4 +67,6 @@ export interface SystemInvokeResultByKey {
   appGetVersion: string;
   appOpenExternal: { success: boolean };
   appShowAboutPanel: void;
+  appCheckForUpdate: UpdateCheckResult;
+  appIsItchInstall: boolean;
 }

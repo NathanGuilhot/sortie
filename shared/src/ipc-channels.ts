@@ -70,6 +70,8 @@ export const IPC_CHANNELS = {
     getVersion: 'app:getVersion',
     openExternal: 'app:openExternal',
     showAboutPanel: 'app:showAboutPanel',
+    checkForUpdate: 'app:checkForUpdate',
+    isItchInstall: 'app:isItchInstall',
   },
   ocr: {
     get: 'ocr:get',

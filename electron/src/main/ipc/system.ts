@@ -5,6 +5,7 @@ import { SUPPORTED_IMAGE_EXTENSIONS } from 'shared';
 import { cancelOperation } from '../operations';
 import { getAppIconPath } from '../appIcon';
 import { prepareDrag } from '../dragExport';
+import { checkForUpdate, isItchInstall } from '../updates';
 import type { MainIpcContext } from './context';
 import { handleInvoke } from './context';
 import { showDirectoryPicker } from './directoryPicker';
@@ -121,6 +122,10 @@ export function registerSystemHandlers({
   });
 
   handleInvoke('appGetVersion', () => app.getVersion());
+
+  handleInvoke('appCheckForUpdate', () => checkForUpdate());
+
+  handleInvoke('appIsItchInstall', () => isItchInstall());
 
   handleInvoke('appShowAboutPanel', () => {
     app.showAboutPanel();

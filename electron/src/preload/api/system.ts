@@ -27,6 +27,8 @@ export function createSystemApi(): Pick<
       getVersion: () => invokeNone('appGetVersion'),
       openExternal: (url: string) => invokeWithUrl('appOpenExternal', url),
       showAboutPanel: () => invokeNone('appShowAboutPanel'),
+      checkForUpdate: () => invokeNone('appCheckForUpdate'),
+      isItchInstall: () => invokeNone('appIsItchInstall'),
       onShowAbout: (callback: () => void) => subscribeEvent('showAbout', () => callback()),
     },
   };
