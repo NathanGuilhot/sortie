@@ -73,6 +73,7 @@ export function AppLayout() {
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
+      if (showSettings) return;
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
         e.preventDefault();
         // Stay on /import if already there; otherwise route to the gallery's search.
@@ -84,7 +85,7 @@ export function AppLayout() {
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [navigate, location.pathname]);
+  }, [navigate, location.pathname, showSettings]);
 
   return (
     <div className="h-screen bg-cream flex overflow-hidden">
