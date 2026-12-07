@@ -250,7 +250,7 @@ export function ImageCropEditor({
                 checked={showWarning}
                 onChange={(e) => setShowWarning(e.target.checked)}
               />
-              Show warning when editing an image
+              Warn before overwriting an image
             </label>
             {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
             <div className="mt-5 flex justify-end gap-2">
