@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { version } from '../../../../package.json';
 import { AboutModal } from '../components/AboutModal';
 import { SettingsModal } from '../components/SettingsModal';
+import { UpdateNotice } from '../components/UpdateNotice';
 import { Logo } from '../components/Logo';
 import {
   PhotoIcon,
@@ -167,6 +168,7 @@ export function AppLayout() {
 
         {showAbout && <AboutModal onClose={() => setShowAbout(false)} />}
         {showSettings && <SettingsModal onClose={() => setShowSettings(false)} />}
+        <UpdateNotice hidden={showSettings} />
       </div>
     </div>
   );
