@@ -14,16 +14,20 @@ export const MasonryImage = memo(function MasonryImage({
   position,
   columnWidth,
   onSelect,
+  fadeIn = true,
 }: {
   image: Image & Pick<SearchResult, 'ocrMatch'>;
   position: Position;
   columnWidth: number;
   onSelect: (image: Image) => void;
+  // Off when the parent reveals all its tiles at once.
+  fadeIn?: boolean;
 }) {
   const [loaded, setLoaded] = useState(false);
   const [naturalSize, setNaturalSize] = useState<{ width: number; height: number } | null>(null);
   const thumbnailRevision = useImageStore((state) => state.thumbnailRevision);
   const { dragProps, consumeDidDrag } = useImageDragOut(image);
+  const visible = loaded || !fadeIn;
 
   const thumbWidth = Math.ceil((columnWidth * (window.devicePixelRatio || 1)) / 100) * 100;
   const gif = isGif(image);
@@ -48,7 +52,7 @@ export const MasonryImage = memo(function MasonryImage({
         width: position.width,
         height: position.height,
         cursor: 'pointer',
-        backgroundColor: loaded ? 'transparent' : '#f3f4f6',
+        backgroundColor: visible ? 'transparent' : '#f3f4f6',
         borderRadius: 4,
         willChange: 'transform',
         contentVisibility: 'auto',
@@ -74,8 +78,8 @@ export const MasonryImage = memo(function MasonryImage({
           objectFit: 'cover',
           borderRadius: 4,
           filter: 'drop-shadow(0 2px 8px rgba(0,0,0,0.1))',
-          opacity: loaded ? 1 : 0,
-          transition: 'opacity 0.3s ease',
+          opacity: visible ? 1 : 0,
+          transition: fadeIn ? 'opacity 0.3s ease' : undefined,
         }}
         onLoad={(event) => {
           setLoaded(true);
