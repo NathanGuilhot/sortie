@@ -15,6 +15,9 @@ const WHEEL_SWIPE_THRESHOLD_PX = 45;
 const WHEEL_SWIPE_IDLE_RESET_MS = 160;
 const ZOOM_KEY_STEP = 1.5;
 
+// Keeps a click from focusing the button, so the viewer's shortcuts keep working.
+const keepFocus = { onMouseDown: (event: React.MouseEvent) => event.preventDefault() };
+
 interface MetadataModalProps {
   image: Image;
   onClose: () => void;
@@ -156,7 +159,8 @@ export function MetadataModal({
 
       switch (e.key) {
         case 'Escape':
-          onClose();
+          if (showMetadata) setShowMetadata(false);
+          else onClose();
           break;
         case 'ArrowLeft': {
           e.preventDefault();
@@ -199,6 +203,7 @@ export function MetadataModal({
     },
     [
       editing,
+      showMetadata,
       onClose,
       onNavigate,
       onBack,
@@ -233,6 +238,8 @@ export function MetadataModal({
     const handleWheel = (event: WheelEvent) => {
       // The image stage already used this wheel to zoom or pan.
       if (event.defaultPrevented) return;
+      // A sideways drift while scrolling the details must not change image.
+      if ((event.target as Element).closest('[data-details]')) return;
       if (Math.abs(event.deltaX) < WHEEL_SWIPE_THRESHOLD_PX) return;
       if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
 
@@ -266,6 +273,54 @@ export function MetadataModal({
     };
   }, [canGoBack, canGoForward, onBack, onForward]);
 
+  // Edit, details and close: over the image, or in the details header when it is open.
+  const renderActions = (onLight: boolean) => {
+    const idle = onLight
+      ? 'text-gray-400 hover:text-gray-600 hover:bg-gray-100'
+      : 'text-white/60 hover:text-white hover:bg-white/10';
+    const active = onLight ? 'bg-gray-100 text-gray-700' : 'bg-white/20 text-white';
+    const disabled = onLight ? 'text-gray-200' : 'text-white/20';
+    return (
+      <div className="flex items-center gap-2 pointer-events-auto">
+        <button
+          {...keepFocus}
+          onClick={() => {
+            setShowMetadata(false);
+            setEditing(true);
+          }}
+          disabled={!editEligibility.editable}
+          className={`${historyButtonClass} ${
+            editEligibility.editable ? idle : `${disabled} cursor-not-allowed`
+          }`}
+          title={
+            editEligibility.editable
+              ? 'Edit image'
+              : (editEligibility.reason ?? 'Image cannot be edited')
+          }
+          aria-label="Edit image"
+        >
+          <EditIcon className="w-5 h-5" />
+        </button>
+        <button
+          {...keepFocus}
+          onClick={() => setShowMetadata((prev) => !prev)}
+          className={`${historyButtonClass} ${showMetadata ? active : idle}`}
+          title={showMetadata ? 'Hide details (i)' : 'Show details (i)'}
+        >
+          <InfoIcon />
+        </button>
+        <button
+          {...keepFocus}
+          onClick={onClose}
+          className={`${historyButtonClass} ${idle}`}
+          title="Close (Esc)"
+        >
+          <XIcon className="w-5 h-5" />
+        </button>
+      </div>
+    );
+  };
+
   return (
     <div ref={modalRef} className="fixed inset-0 z-50 animate-fade-in">
       {/* Dark backdrop */}
@@ -275,6 +330,7 @@ export function MetadataModal({
       <div className="absolute top-0 left-0 right-0 h-14 flex items-center justify-between px-6 z-10 pointer-events-none">
         <div className="flex items-center gap-2 pointer-events-auto">
           <button
+            {...keepFocus}
             onClick={onBack}
             disabled={!canGoBack}
             className={`${historyButtonClass} ${
@@ -286,6 +342,7 @@ export function MetadataModal({
             <ChevronLeftIcon className="w-5 h-5" />
           </button>
           <button
+            {...keepFocus}
             onClick={onForward}
             disabled={!canGoForward}
             className={`${historyButtonClass} ${
@@ -297,42 +354,7 @@ export function MetadataModal({
             <ChevronLeftIcon className="w-5 h-5 rotate-180" />
           </button>
         </div>
-        <div className="flex items-center gap-2 pointer-events-auto">
-          <button
-            onClick={() => {
-              setShowMetadata(false);
-              setEditing(true);
-            }}
-            disabled={!editEligibility.editable}
-            className="w-9 h-9 flex items-center justify-center rounded-full text-white/60 hover:text-white hover:bg-white/10 transition-colors disabled:text-white/20 disabled:cursor-not-allowed"
-            title={
-              editEligibility.editable
-                ? 'Edit image'
-                : (editEligibility.reason ?? 'Image cannot be edited')
-            }
-            aria-label="Edit image"
-          >
-            <EditIcon className="w-5 h-5" />
-          </button>
-          <button
-            onClick={() => setShowMetadata((prev) => !prev)}
-            className={`w-9 h-9 flex items-center justify-center rounded-full transition-colors ${
-              showMetadata
-                ? 'bg-white/20 text-white'
-                : 'text-white/60 hover:text-white hover:bg-white/10'
-            }`}
-            title="Toggle details (i)"
-          >
-            <InfoIcon />
-          </button>
-          <button
-            onClick={onClose}
-            className="w-9 h-9 flex items-center justify-center rounded-full text-white/60 hover:text-white hover:bg-white/10 transition-colors"
-            title="Close (Esc)"
-          >
-            <XIcon className="w-5 h-5" />
-          </button>
-        </div>
+        {!showMetadata && renderActions(false)}
       </div>
 
       {/* Three-panel layout */}
@@ -456,14 +478,18 @@ export function MetadataModal({
           <SimilarityGrid images={rightImages} onImageClick={handleSimilarImageClick} columns={2} />
         </div>
 
-        {/* Metadata panel: overlaid on the right */}
+        {/*
+          Details: full height over the right similar images, so the image never
+          moves. It holds the viewer's controls, so there is one header and one X.
+        */}
         {showMetadata && (
           <div
-            className="absolute top-14 right-0 bottom-0 w-96 bg-white/95 backdrop-blur-sm shadow-2xl overflow-y-auto animate-slide-in-right"
+            data-details
+            className="absolute inset-y-0 right-0 z-20 w-96 bg-white shadow-2xl overflow-y-auto"
             style={{ overscrollBehavior: 'contain' }}
             onClick={(e) => e.stopPropagation()}
           >
-            <MetadataEditor image={image} onClose={() => setShowMetadata(false)} />
+            <MetadataEditor image={image} toolbar={renderActions(true)} />
           </div>
         )}
       </div>

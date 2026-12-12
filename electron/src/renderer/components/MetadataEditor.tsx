@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Image } from 'shared';
 import { PaletteRow } from './PaletteRow';
 import { MetadataEditorDangerZone } from './MetadataEditorDangerZone';
@@ -9,10 +10,10 @@ import { useMetadataEditorState } from './useMetadataEditorState';
 
 interface MetadataEditorProps {
   image: Image | null;
-  onClose?: () => void;
+  toolbar?: ReactNode;
 }
 
-export function MetadataEditor({ image, onClose }: MetadataEditorProps) {
+export function MetadataEditor({ image, toolbar }: MetadataEditorProps) {
   const state = useMetadataEditorState({ image });
   if (!image) return null;
 
@@ -20,8 +21,8 @@ export function MetadataEditor({ image, onClose }: MetadataEditorProps) {
     <div className="p-5">
       <MetadataEditorHeader
         isFavorite={state.isFavorite}
-        onClose={onClose}
         onToggleFavorite={() => state.setIsFavorite(!state.isFavorite)}
+        toolbar={toolbar}
       />
       <MetadataEditorIdentityCard image={image} />
       {image.palette && image.palette.length > 0 && (

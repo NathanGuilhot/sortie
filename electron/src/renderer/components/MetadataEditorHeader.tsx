@@ -1,18 +1,20 @@
-import { HeartIcon, XIcon } from './icons';
+import type { ReactNode } from 'react';
+import { HeartIcon } from './icons';
 
 interface MetadataEditorHeaderProps {
   isFavorite: boolean;
-  onClose?: () => void;
   onToggleFavorite: () => void;
+  // The viewer's controls, so the panel and the viewer share one header row.
+  toolbar?: ReactNode;
 }
 
 export function MetadataEditorHeader({
   isFavorite,
-  onClose,
   onToggleFavorite,
+  toolbar,
 }: MetadataEditorHeaderProps) {
   return (
-    <div className="flex items-center justify-between mb-5">
+    <div className="sticky top-0 z-10 h-14 -mx-5 -mt-5 mb-2 pl-5 pr-6 bg-white flex items-center justify-between">
       <h2 className="text-base font-semibold text-gray-900">Details</h2>
       <div className="flex items-center gap-1">
         <button
@@ -29,12 +31,7 @@ export function MetadataEditorHeader({
             filled={isFavorite}
           />
         </button>
-        <button
-          onClick={onClose}
-          className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors"
-        >
-          <XIcon />
-        </button>
+        {toolbar}
       </div>
     </div>
   );
