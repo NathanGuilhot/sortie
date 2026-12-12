@@ -11,6 +11,7 @@ import { toast } from '../stores/toastStore';
 import { pluralize } from '../lib/pluralize';
 import { showIpcError } from '../ipc';
 import { invalidateCollections } from '../collectionInvalidation';
+import { SpinnerIcon } from './icons';
 
 const PROGRESS_LABELS: Record<ExternalImportAction, string> = {
   'add-images-to-gallery': 'Adding to gallery',
@@ -67,7 +68,7 @@ function ExternalImportProgressPill({ progress }: { progress: ExternalImportProg
   return (
     <div className="fixed bottom-14 left-1/2 -translate-x-1/2 z-[90] animate-fade-in">
       <div className="flex items-center gap-3 bg-white rounded-full shadow-xl shadow-black/10 border border-gray-200/60 px-4 py-2 min-w-[280px] max-w-[520px]">
-        <div className="animate-spin rounded-full h-4 w-4 border-2 border-lavender border-t-ink shrink-0" />
+        <SpinnerIcon className="w-4 h-4 animate-spin text-ink shrink-0" />
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between gap-4 text-xs text-ink">
             <span className="truncate">{PROGRESS_LABELS[progress.action]}</span>

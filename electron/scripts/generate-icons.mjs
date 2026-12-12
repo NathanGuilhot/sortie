@@ -10,6 +10,9 @@ const electronRoot = path.resolve(__dirname, '..')
 
 const brandDir = path.join(electronRoot, 'resources/brand')
 const colorSvgPath = path.join(brandDir, 'logo.svg')
+// Small-size cuts: thicker lines; at 16px only the front arch, sun and sparkle.
+const smallSvgPath = path.join(brandDir, 'logo-small.svg')
+const tinySvgPath = path.join(brandDir, 'logo-tiny.svg')
 
 const iconsDir = path.join(electronRoot, 'resources/icons')
 const iconsetDir = path.join(iconsDir, 'icon.iconset')
@@ -92,6 +95,13 @@ async function resizeMaster(master, size) {
   return pngBuffer(sharp(master).resize(size, size))
 }
 
+// Picks the drawing made for the target size.
+function masterFor(masters, size) {
+  if (size <= 16) return masters.tiny
+  if (size <= 32) return masters.small
+  return masters.main
+}
+
 async function writeIcns() {
   const icnsPath = path.join(iconsDir, 'icon.icns')
   const { execFileSync } = await import('child_process')
@@ -133,9 +143,11 @@ async function writeIcns() {
 }
 
 async function generate() {
-  if (!fs.existsSync(colorSvgPath)) {
-    console.error(`Missing source SVG: ${colorSvgPath}`)
-    process.exit(1)
+  for (const svgPath of [colorSvgPath, smallSvgPath, tinySvgPath]) {
+    if (!fs.existsSync(svgPath)) {
+      console.error(`Missing source SVG: ${svgPath}`)
+      process.exit(1)
+    }
   }
 
   ensureDir(iconsDir)
@@ -143,25 +155,27 @@ async function generate() {
   ensureDir(iconsetDir)
   ensureDir(rendererPublicDir)
 
-  const colorSvg = fs.readFileSync(colorSvgPath)
-
-  console.log('Rendering master 1024x1024 from logo.svg...')
-  const master = await renderMaster(colorSvg)
+  console.log('Rendering 1024x1024 masters from logo.svg, logo-small.svg, logo-tiny.svg...')
+  const masters = {
+    main: await renderMaster(fs.readFileSync(colorSvgPath)),
+    small: await renderMaster(fs.readFileSync(smallSvgPath)),
+    tiny: await renderMaster(fs.readFileSync(tinySvgPath)),
+  }
 
   console.log('Writing macOS iconset PNGs...')
   for (const { name, size } of iconsetSizes) {
-    const resized = await resizeMaster(master, size)
+    const resized = await resizeMaster(masterFor(masters, size), size)
     fs.writeFileSync(path.join(iconsetDir, name), resized)
     console.log(`  ${name}`)
   }
 
   console.log('Writing icon.png (512x512)...')
-  const icon512 = await resizeMaster(master, 512)
+  const icon512 = await resizeMaster(masters.main, 512)
   fs.writeFileSync(path.join(iconsDir, 'icon.png'), icon512)
 
   console.log('Writing icon.ico (multi-size)...')
   const icoBuffers = await Promise.all(
-    icoSizes.map((size) => resizeMaster(master, size)),
+    icoSizes.map((size) => resizeMaster(masterFor(masters, size), size)),
   )
   const icoBuffer = await pngToIco(icoBuffers)
   fs.writeFileSync(path.join(iconsDir, 'icon.ico'), icoBuffer)
@@ -174,9 +188,9 @@ async function generate() {
   }
 
   console.log('Writing renderer favicons...')
-  fs.copyFileSync(colorSvgPath, path.join(rendererPublicDir, 'favicon.svg'))
-  const favicon32 = await applyRoundedCorners(await resizeMaster(master, 32), 32)
-  const favicon16 = await applyRoundedCorners(await resizeMaster(master, 16), 16)
+  fs.copyFileSync(smallSvgPath, path.join(rendererPublicDir, 'favicon.svg'))
+  const favicon32 = await applyRoundedCorners(await resizeMaster(masters.small, 32), 32)
+  const favicon16 = await applyRoundedCorners(await resizeMaster(masters.tiny, 16), 16)
   const faviconIco = await pngToIco([favicon16, favicon32])
   fs.writeFileSync(path.join(rendererPublicDir, 'favicon.ico'), faviconIco)
 

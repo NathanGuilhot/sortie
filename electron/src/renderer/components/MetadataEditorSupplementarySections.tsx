@@ -2,7 +2,7 @@ import type { Image } from 'shared';
 import { CopyText } from './CopyText';
 import { MetadataDisclosureSection } from './MetadataEditorPrimitives';
 import { describeOrigin } from './originLabels';
-import { AlertIcon, CheckIcon } from './icons';
+import { AlertIcon, CheckIcon, SpinnerIcon } from './icons';
 
 function saveButtonLabel(isSaving: boolean, saveSuccess: boolean, isDirty: boolean): string {
   if (isSaving) return 'Saving...';
@@ -82,9 +82,7 @@ export function MetadataEditorSupplementarySections({
           }`}
         >
           <span className="flex items-center justify-center gap-2">
-            {isSaving && (
-              <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-            )}
+            {isSaving && <SpinnerIcon className="w-3.5 h-3.5 animate-spin text-white" />}
             {saveButtonLabel(isSaving, saveSuccess, isDirty)}
             {saveSuccess && <CheckIcon />}
           </span>

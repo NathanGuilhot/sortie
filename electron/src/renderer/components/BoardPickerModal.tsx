@@ -4,7 +4,7 @@ import Fuse from 'fuse.js';
 import type { Board, TagSuggestion } from 'shared';
 import { useBoardStore } from '../stores/boardStore';
 import { BoardCover } from './BoardCover';
-import { BulbIcon, XIcon, PlusIcon, CheckIcon } from './icons';
+import { SparkleIcon, XIcon, PlusIcon, CheckIcon } from './icons';
 
 interface BoardPickerModalProps {
   title?: string;
@@ -143,7 +143,7 @@ export function BoardPickerModal({
             className="w-7 h-7 flex items-center justify-center rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-100"
             aria-label="Close"
           >
-            <XIcon strokeWidth={2.5} />
+            <XIcon />
           </button>
         </div>
 
@@ -170,7 +170,7 @@ export function BoardPickerModal({
           {suggestedBoards.length > 0 && (
             <>
               <label className="flex items-center gap-1.5 text-xs font-medium text-gray-500 mb-2.5">
-                <BulbIcon className="w-3.5 h-3.5" />
+                <SparkleIcon className="w-3.5 h-3.5" />
                 Suggested
               </label>
               {grid(suggestedBoards)}
@@ -192,7 +192,7 @@ export function BoardPickerModal({
               disabled={creating}
               className="w-full flex items-center justify-center gap-2 px-3 py-2.5 text-sm font-medium rounded-lg bg-ink text-white hover:bg-ink/90 disabled:opacity-60"
             >
-              <PlusIcon className="w-3.5 h-3.5" strokeWidth={2.5} />
+              <PlusIcon className="w-3.5 h-3.5" />
               Create board "{trimmed}"
             </button>
           </div>
@@ -237,7 +237,7 @@ function BoardPickerCard({ board, selected, onClick }: BoardPickerCardProps) {
 
       {selected && (
         <div className="absolute top-2 right-2 w-6 h-6 rounded-full bg-ink text-white flex items-center justify-center shadow-lg">
-          <CheckIcon className="w-3.5 h-3.5" strokeWidth={3} />
+          <CheckIcon className="w-3.5 h-3.5" />
         </div>
       )}
     </button>

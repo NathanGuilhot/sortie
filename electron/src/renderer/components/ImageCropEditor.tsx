@@ -8,7 +8,7 @@ import {
   rotateOrientationClockwise,
 } from 'shared';
 import { buildSortieEditPreviewUrl } from './sortieImageUrl';
-import { FlipHorizontalIcon } from './icons';
+import { FlipHorizontalIcon, SpinnerIcon } from './icons';
 
 const FULL_CROP: NormalizedCrop = { left: 0, top: 0, right: 1, bottom: 1 };
 const EDIT_PREVIEW_SIZE = 1600;
@@ -196,7 +196,7 @@ export function ImageCropEditor({
               aria-label="Loading image preview"
               className="absolute inset-0 flex items-center justify-center bg-black/15"
             >
-              <span className="h-8 w-8 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+              <SpinnerIcon className="w-8 h-8 animate-spin text-white" />
             </div>
           )}
           {previewPending && previewError && (

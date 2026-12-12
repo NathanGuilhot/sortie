@@ -23,7 +23,7 @@ export function AddFromWebPill() {
       className="fixed bottom-12 right-6 z-30 flex items-center gap-2 px-4 py-2.5 rounded-full bg-ink text-white text-sm font-medium shadow-xl shadow-black/10 hover:bg-ink/90 hover:scale-[1.02] transition-all animate-fade-in"
       title="Search Pinterest for more images"
     >
-      <BookIcon className="w-4 h-4" strokeWidth={2} />
+      <BookIcon className="w-4 h-4" />
       Add more from the web
     </button>
   );

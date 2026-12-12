@@ -1,57 +1,106 @@
+import { createContext, useContext } from 'react';
+
 type IconProps = {
   className?: string;
-  strokeWidth?: number;
+  /** Rendered size in px. Defaults to the `w-*` class in className. */
+  size?: number;
 };
 
+/** Line weight in px for an icon drawn at `size` px. */
+function lineWeight(size: number): number {
+  if (size <= 14) return 1.25;
+  if (size <= 20) return 1.5;
+  if (size < 28) return 1.75;
+  return 2;
+}
+
+const WIDTH_CLASS = /(?:^|\s)w-(?:\[(\d+(?:\.\d+)?)px\]|(\d+(?:\.\d+)?))(?=\s|$)/;
+
+function sizeFromClass(className: string): number | undefined {
+  const m = WIDTH_CLASS.exec(className);
+  if (!m) return undefined;
+  return m[1] ? Number(m[1]) : Number(m[2]) * 4;
+}
+
+// Stroke widths in viewBox units for the icon being drawn.
+const UnitsContext = createContext({ line: 2, dot: 2.4, bigDot: 3 });
+
 type StrokeIconProps = IconProps & {
+  defaultClassName?: string;
+  filled?: boolean;
   children: React.ReactNode;
 };
 
-function StrokeIcon({ className = 'w-4 h-4', strokeWidth = 2, children }: StrokeIconProps) {
+function StrokeIcon({
+  className,
+  size,
+  defaultClassName = 'w-4 h-4',
+  filled = false,
+  children,
+}: StrokeIconProps) {
+  const cls = className ?? defaultClassName;
+  const px = size ?? sizeFromClass(cls) ?? 16;
+  const line = (lineWeight(px) * 24) / px;
   return (
     <svg
-      className={className}
-      fill="none"
-      stroke="currentColor"
+      className={cls}
+      width={size}
+      height={size}
       viewBox="0 0 24 24"
-      strokeWidth={strokeWidth}
+      fill={filled ? 'currentColor' : 'none'}
+      stroke="currentColor"
+      strokeWidth={line}
       strokeLinecap="round"
       strokeLinejoin="round"
+      aria-hidden="true"
     >
-      {children}
+      <UnitsContext.Provider value={{ line, dot: line * 1.2, bigDot: line * 1.5 }}>
+        {children}
+      </UnitsContext.Provider>
     </svg>
   );
+}
+
+/** A dot drawn as a round cap: line weight × 1.2 inside a shape, × 1.5 when free-standing. */
+function Dot({ x, y, big = false }: { x: number; y: number; big?: boolean }) {
+  const units = useContext(UnitsContext);
+  return <path d={`M${x} ${y}h.01`} strokeWidth={big ? units.bigDot : units.dot} />;
 }
 
 export function SearchIcon(props: IconProps) {
   return (
     <StrokeIcon {...props}>
-      <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+      <circle cx="11" cy="11" r="7" />
+      <path d="m15.95 15.95 4.55 4.55" />
     </StrokeIcon>
   );
 }
 
-export function BoardsIcon({ className = 'w-5 h-5', strokeWidth = 2 }: IconProps) {
+export function BoardsIcon(props: IconProps) {
   return (
-    <StrokeIcon className={className} strokeWidth={strokeWidth}>
-      <path d="M4 5a1 1 0 011-1h5a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm9 0a1 1 0 011-1h5a1 1 0 011 1v5a1 1 0 01-1 1h-5a1 1 0 01-1-1V5zM4 14a1 1 0 011-1h5a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1v-5zm9 0a1 1 0 011-1h5a1 1 0 011 1v5a1 1 0 01-1 1h-5a1 1 0 01-1-1v-5z" />
+    <StrokeIcon defaultClassName="w-5 h-5" {...props}>
+      <rect x="3.5" y="3.5" width="6.25" height="7" rx="2" />
+      <rect x="3.5" y="15" width="6.25" height="5.5" rx="2" />
+      <rect x="14.25" y="3.5" width="6.25" height="5.5" rx="2" />
+      <rect x="14.25" y="13.5" width="6.25" height="7" rx="2" />
     </StrokeIcon>
   );
 }
 
-export function LockIcon({ className = 'w-5 h-5' }: IconProps) {
+export function LockIcon(props: IconProps) {
   return (
-    <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <rect x="4" y="10" width="16" height="11" rx="2" strokeWidth={2} />
-      <path strokeLinecap="round" strokeWidth={2} d="M8 10V7a4 4 0 118 0v3" />
-    </svg>
+    <StrokeIcon defaultClassName="w-5 h-5" {...props}>
+      <rect x="4.5" y="10" width="15" height="10.5" rx="2.5" />
+      <path d="M8 10V7.5a4 4 0 0 1 8 0V10" />
+      <path d="M12 14v2.5" />
+    </StrokeIcon>
   );
 }
 
 export function XIcon(props: IconProps) {
   return (
     <StrokeIcon {...props}>
-      <path d="M6 18L18 6M6 6l12 12" />
+      <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
     </StrokeIcon>
   );
 }
@@ -59,12 +108,7 @@ export function XIcon(props: IconProps) {
 export function GripIcon(props: IconProps) {
   return (
     <StrokeIcon {...props}>
-      <circle cx="9" cy="6" r="1" fill="currentColor" stroke="none" />
-      <circle cx="15" cy="6" r="1" fill="currentColor" stroke="none" />
-      <circle cx="9" cy="12" r="1" fill="currentColor" stroke="none" />
-      <circle cx="15" cy="12" r="1" fill="currentColor" stroke="none" />
-      <circle cx="9" cy="18" r="1" fill="currentColor" stroke="none" />
-      <circle cx="15" cy="18" r="1" fill="currentColor" stroke="none" />
+      {[6, 12, 18].map((y) => [9, 15].map((x) => <Dot key={`${x}-${y}`} x={x} y={y} big />))}
     </StrokeIcon>
   );
 }
@@ -72,8 +116,9 @@ export function GripIcon(props: IconProps) {
 export function EditIcon(props: IconProps) {
   return (
     <StrokeIcon {...props}>
-      <path d="M12 20h9" />
-      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4L16.5 3.5Z" />
+      <path d="M16.25 4.25a2.47 2.47 0 0 1 3.5 3.5L8.7 18.8 4 20l1.2-4.7Z" />
+      <path d="M14 6.5l3.5 3.5" />
+      <path d="M13.5 20H20" />
     </StrokeIcon>
   );
 }
@@ -81,8 +126,9 @@ export function EditIcon(props: IconProps) {
 export function FlipHorizontalIcon(props: IconProps) {
   return (
     <StrokeIcon {...props}>
-      <path d="M12 3v18" strokeDasharray="2 2" />
-      <path d="m9 6-6 6 6 6V6Zm6 0 6 6-6 6V6Z" />
+      <path d="M12 4v2M12 11v2M12 18v2" />
+      <path d="M8.5 6.5 3 12l5.5 5.5Z" />
+      <path d="M15.5 6.5 21 12l-5.5 5.5Z" />
     </StrokeIcon>
   );
 }
@@ -90,7 +136,7 @@ export function FlipHorizontalIcon(props: IconProps) {
 export function PlusIcon(props: IconProps) {
   return (
     <StrokeIcon {...props}>
-      <path d="M12 4v16m8-8H4" />
+      <path d="M12 5.5v13M5.5 12h13" />
     </StrokeIcon>
   );
 }
@@ -98,8 +144,9 @@ export function PlusIcon(props: IconProps) {
 export function PaintbrushIcon(props: IconProps) {
   return (
     <StrokeIcon {...props}>
-      <path d="M14.5 13.5l6-7.5a2 2 0 00-2.5-2.5l-7.5 6" />
-      <path d="M10.5 9.5l4 4M9 12c-2.5 0-4 1.6-4 3.6 0 1.6-.8 2.9-2 3.4 3.6 1.4 9 .6 9-4" />
+      <path d="M8.94 11.1C5.26 11.67 4.41 16.48 5.33 20.93C7.52 18.88 12.33 18.74 12.9 15.06" />
+      <path d="M8.94 11.1L11.77 8.27L15.73 12.23L12.9 15.06Z" />
+      <path d="M12.69 9.19L17.35 4.53A1.5 1.5 0 0 1 19.47 6.65L14.81 11.31" />
     </StrokeIcon>
   );
 }
@@ -107,7 +154,7 @@ export function PaintbrushIcon(props: IconProps) {
 export function PauseIcon(props: IconProps) {
   return (
     <StrokeIcon {...props}>
-      <path d="M9 5v14M15 5v14" />
+      <path d="M9 6v12M15 6v12" />
     </StrokeIcon>
   );
 }
@@ -115,7 +162,7 @@ export function PauseIcon(props: IconProps) {
 export function PlayIcon(props: IconProps) {
   return (
     <StrokeIcon {...props}>
-      <path d="M7 5l12 7-12 7V5z" />
+      <path d="M8 5.5v13l11-6.5Z" />
     </StrokeIcon>
   );
 }
@@ -123,7 +170,7 @@ export function PlayIcon(props: IconProps) {
 export function CheckIcon(props: IconProps) {
   return (
     <StrokeIcon {...props}>
-      <path d="M5 13l4 4L19 7" />
+      <path d="M5 12.5l4.5 4.5 9.5-10" />
     </StrokeIcon>
   );
 }
@@ -131,7 +178,7 @@ export function CheckIcon(props: IconProps) {
 export function ChevronLeftIcon(props: IconProps) {
   return (
     <StrokeIcon {...props}>
-      <path d="M15 19l-7-7 7-7" />
+      <path d="M14.5 18 8.5 12l6-6" />
     </StrokeIcon>
   );
 }
@@ -139,8 +186,8 @@ export function ChevronLeftIcon(props: IconProps) {
 export function ExportIcon(props: IconProps) {
   return (
     <StrokeIcon {...props}>
-      <path d="M12 3v12m0 0 4-4m-4 4-4-4" />
-      <path d="M5 21h14a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2" />
+      <path d="M12 15V3.5M7.5 8 12 3.5 16.5 8" />
+      <path d="M4 15.5V18a2.5 2.5 0 0 0 2.5 2.5h11A2.5 2.5 0 0 0 20 18v-2.5" />
     </StrokeIcon>
   );
 }
@@ -148,7 +195,7 @@ export function ExportIcon(props: IconProps) {
 export function ChevronDownIcon(props: IconProps) {
   return (
     <StrokeIcon {...props}>
-      <path d="M19 9l-7 7-7-7" />
+      <path d="m6 9.5 6 6 6-6" />
     </StrokeIcon>
   );
 }
@@ -156,7 +203,8 @@ export function ChevronDownIcon(props: IconProps) {
 export function RefreshIcon(props: IconProps) {
   return (
     <StrokeIcon {...props}>
-      <path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+      <path d="M20.5 12a8.5 8.5 0 1 1-8.5-8.5c2.4 0 4.65.95 6.35 2.6L20.5 8" />
+      <path d="M20.5 3.5V8H16" />
     </StrokeIcon>
   );
 }
@@ -164,39 +212,37 @@ export function RefreshIcon(props: IconProps) {
 export function FilterIcon(props: IconProps) {
   return (
     <StrokeIcon {...props}>
-      <path d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+      <path d="M3.5 4.5h17L14 12.5v5.5l-4 2v-7.5Z" />
     </StrokeIcon>
   );
 }
 
-export function PhotoIcon({ className = 'w-4 h-4', strokeWidth = 1.5 }: IconProps) {
+export function PhotoIcon(props: IconProps) {
   return (
-    <StrokeIcon className={className} strokeWidth={strokeWidth}>
-      <path d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+    <StrokeIcon {...props}>
+      <rect x="3.5" y="3.5" width="17" height="17" rx="2.5" />
+      <Dot x={8.75} y={8.75} />
+      <path d="M7 20.5 14 12l6.5 5" />
     </StrokeIcon>
   );
 }
+
+const FOLDER_PATH =
+  'M3.5 8A2.5 2.5 0 0 1 6 5.5h3.2a2 2 0 0 1 1.5.7L12 7.5h6a2.5 2.5 0 0 1 2.5 2.5v8a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 18Z';
 
 export function FolderIcon(props: IconProps) {
   return (
     <StrokeIcon {...props}>
-      <path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+      <path d={FOLDER_PATH} />
     </StrokeIcon>
   );
 }
 
-export function FolderOpenIcon({ className = 'w-6 h-6', strokeWidth = 1.5 }: IconProps) {
+export function FolderPlusIcon(props: IconProps) {
   return (
-    <StrokeIcon className={className} strokeWidth={strokeWidth}>
-      <path d="M4 6a2 2 0 012-2h3l2 2h7a2 2 0 012 2v8a2 2 0 01-2 2H6a2 2 0 01-2-2V6z" />
-    </StrokeIcon>
-  );
-}
-
-export function FolderPlusIcon({ className = 'w-8 h-8', strokeWidth = 1.5 }: IconProps) {
-  return (
-    <StrokeIcon className={className} strokeWidth={strokeWidth}>
-      <path d="M12 10v6m0 0l-3-3m3 3l3-3M3 17V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
+    <StrokeIcon defaultClassName="w-8 h-8" {...props}>
+      <path d={FOLDER_PATH} />
+      <path d="M12 11v6M9 14h6" />
     </StrokeIcon>
   );
 }
@@ -204,7 +250,9 @@ export function FolderPlusIcon({ className = 'w-8 h-8', strokeWidth = 1.5 }: Ico
 export function TrashIcon(props: IconProps) {
   return (
     <StrokeIcon {...props}>
-      <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+      <path d="M3.5 7.25h17" />
+      <path d="M9 7.25V5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5v2.25" />
+      <path d="M5 7.25l1 11.4a2 2 0 0 0 2 1.85h8a2 2 0 0 0 2-1.85l1-11.4" />
     </StrokeIcon>
   );
 }
@@ -212,7 +260,8 @@ export function TrashIcon(props: IconProps) {
 export function LinkIcon(props: IconProps) {
   return (
     <StrokeIcon {...props}>
-      <path d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
     </StrokeIcon>
   );
 }
@@ -220,7 +269,9 @@ export function LinkIcon(props: IconProps) {
 export function AlertIcon(props: IconProps) {
   return (
     <StrokeIcon {...props}>
-      <path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4.5c-.77-.833-2.694-.833-3.464 0L3.34 16.5c-.77.833.192 2.5 1.732 2.5z" />
+      <path d="M10.27 4.5 3.6 16.25A2.25 2.25 0 0 0 5.55 19.75h12.9a2.25 2.25 0 0 0 1.95-3.5L13.73 4.5a2 2 0 0 0-3.46 0Z" />
+      <path d="M12 9.5v1.75" />
+      <Dot x={12} y={15.5} />
     </StrokeIcon>
   );
 }
@@ -228,15 +279,21 @@ export function AlertIcon(props: IconProps) {
 export function DocumentIcon(props: IconProps) {
   return (
     <StrokeIcon {...props}>
-      <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+      <path d="M14 3.25H7A2.5 2.5 0 0 0 4.5 5.75v12.5A2.5 2.5 0 0 0 7 20.75h10a2.5 2.5 0 0 0 2.5-2.5v-9.5Z" />
+      <path d="M9 11.5h4M9 16h6" />
     </StrokeIcon>
   );
 }
 
-export function BulbIcon(props: IconProps) {
+/** The logo's sparkle, solid. Marks suggestions. */
+export function SparkleIcon(props: IconProps) {
   return (
     <StrokeIcon {...props}>
-      <path d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+      <path
+        d="M12 3.5L14.7 9.3L20.5 12L14.7 14.7L12 20.5L9.3 14.7L3.5 12L9.3 9.3Z"
+        fill="currentColor"
+        stroke="none"
+      />
     </StrokeIcon>
   );
 }
@@ -244,7 +301,7 @@ export function BulbIcon(props: IconProps) {
 export function ArrowDownIcon(props: IconProps) {
   return (
     <StrokeIcon {...props}>
-      <path d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+      <path d="M12 4.5v15M6 13.5l6 6 6-6" />
     </StrokeIcon>
   );
 }
@@ -252,7 +309,7 @@ export function ArrowDownIcon(props: IconProps) {
 export function ArrowRightIcon(props: IconProps) {
   return (
     <StrokeIcon {...props}>
-      <path d="M17 8l4 4m0 0l-4 4m4-4H3" />
+      <path d="M4.5 12h15M13.5 6l6 6-6 6" />
     </StrokeIcon>
   );
 }
@@ -260,7 +317,8 @@ export function ArrowRightIcon(props: IconProps) {
 export function CalendarIcon(props: IconProps) {
   return (
     <StrokeIcon {...props}>
-      <path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+      <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+      <path d="M8 3.5v3M16 3.5v3M3.5 11h17" />
     </StrokeIcon>
   );
 }
@@ -268,62 +326,56 @@ export function CalendarIcon(props: IconProps) {
 export function MapPinIcon(props: IconProps) {
   return (
     <StrokeIcon {...props}>
-      <path d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-      <path d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+      <path d="M18.75 10.25c0 4.6-4.9 9.1-6.35 10.2a.7.7 0 0 1-.8 0c-1.45-1.1-6.35-5.6-6.35-10.2a6.75 6.75 0 0 1 13.5 0Z" />
+      <circle cx="12" cy="10.25" r="2.25" />
     </StrokeIcon>
   );
 }
 
-export function InfoIcon({ className = 'w-5 h-5', strokeWidth = 1.5 }: IconProps) {
+export function InfoIcon(props: IconProps) {
   return (
-    <StrokeIcon className={className} strokeWidth={strokeWidth}>
-      <path d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+    <StrokeIcon defaultClassName="w-5 h-5" {...props}>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 11.5V16" />
+      <Dot x={12} y={7.5} />
     </StrokeIcon>
   );
 }
 
-export function SettingsIcon({ className = 'w-5 h-5', strokeWidth = 2 }: IconProps) {
+export function SettingsIcon(props: IconProps) {
   return (
-    <StrokeIcon className={className} strokeWidth={strokeWidth}>
-      <path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-      <path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+    <StrokeIcon defaultClassName="w-5 h-5" {...props}>
+      <path d="M10.59 5.91L10.6 3.62A8.5 8.5 0 0 1 13.4 3.62L13.41 5.91A6.25 6.25 0 0 1 16.57 7.74L18.56 6.59A8.5 8.5 0 0 1 19.96 9.02L17.98 10.17A6.25 6.25 0 0 1 17.98 13.83L19.96 14.98A8.5 8.5 0 0 1 18.56 17.41L16.57 16.26A6.25 6.25 0 0 1 13.41 18.09L13.4 20.38A8.5 8.5 0 0 1 10.6 20.38L10.59 18.09A6.25 6.25 0 0 1 7.43 16.26L5.44 17.41A8.5 8.5 0 0 1 4.04 14.98L6.02 13.83A6.25 6.25 0 0 1 6.02 10.17L4.04 9.02A8.5 8.5 0 0 1 5.44 6.59L7.43 7.74A6.25 6.25 0 0 1 10.59 5.91Z" />
+      <circle cx="12" cy="12" r="3" />
     </StrokeIcon>
   );
 }
 
-export function HeartIcon({
-  className = 'w-4 h-4',
-  filled = false,
-  strokeWidth,
-}: IconProps & { filled?: boolean }) {
-  const sw = strokeWidth ?? (filled ? 0 : 1.5);
+/** Filled keeps the outline, so the heart stays the same size when favorited. */
+export function HeartIcon({ filled = false, ...props }: IconProps & { filled?: boolean }) {
   return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill={filled ? 'currentColor' : 'none'}
-      stroke="currentColor"
-      strokeWidth={sw}
-    >
-      <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-    </svg>
+    <StrokeIcon filled={filled} {...props}>
+      <path d="M18.5 13.6c1.3-1.25 2.5-2.75 2.5-4.7A4.75 4.75 0 0 0 16.25 4.15c-1.5 0-2.6.45-4.25 1.9-1.65-1.45-2.75-1.9-4.25-1.9A4.75 4.75 0 0 0 3 8.9c0 1.95 1.2 3.45 2.5 4.7l6.5 6.25Z" />
+    </StrokeIcon>
   );
 }
 
-export function DotsIcon({ className = 'w-4 h-4' }: IconProps) {
+export function DotsIcon(props: IconProps) {
   return (
-    <svg className={className} fill="currentColor" viewBox="0 0 24 24">
-      <circle cx="5" cy="12" r="1.5" />
-      <circle cx="12" cy="12" r="1.5" />
-      <circle cx="19" cy="12" r="1.5" />
-    </svg>
+    <StrokeIcon {...props}>
+      <Dot x={5.5} y={12} big />
+      <Dot x={12} y={12} big />
+      <Dot x={18.5} y={12} big />
+    </StrokeIcon>
   );
 }
 
-export function BookIcon({ className = 'w-8 h-8', strokeWidth = 1.5 }: IconProps) {
+export function BookIcon(props: IconProps) {
   return (
-    <StrokeIcon className={className} strokeWidth={strokeWidth}>
-      <path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+    <StrokeIcon defaultClassName="w-8 h-8" {...props}>
+      <path d="M12 6.5C10.6 5.2 8.4 4.5 6 4.5H5A1.5 1.5 0 0 0 3.5 6v10.5A1.5 1.5 0 0 0 5 18h1c2.4 0 4.6.7 6 2" />
+      <path d="M12 6.5c1.4-1.3 3.6-2 6-2h1a1.5 1.5 0 0 1 1.5 1.5v10.5a1.5 1.5 0 0 1-1.5 1.5h-1c-2.4 0-4.6.7-6 2" />
+      <path d="M12 6.5V20" />
     </StrokeIcon>
   );
 }
@@ -331,20 +383,17 @@ export function BookIcon({ className = 'w-8 h-8', strokeWidth = 1.5 }: IconProps
 export function ClipboardIcon(props: IconProps) {
   return (
     <StrokeIcon {...props}>
-      <path d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+      <rect x="9.5" y="9.5" width="11" height="11" rx="2.5" />
+      <path d="M6 15A2.5 2.5 0 0 1 3.5 12.5V6A2.5 2.5 0 0 1 6 3.5h6.5A2.5 2.5 0 0 1 15 6" />
     </StrokeIcon>
   );
 }
 
-export function SpinnerIcon({ className = 'w-4 h-4' }: IconProps) {
+/** A 270° arc; pair it with `animate-spin`. */
+export function SpinnerIcon(props: IconProps) {
   return (
-    <svg className={className} fill="none" viewBox="0 0 24 24">
-      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-      <path
-        className="opacity-75"
-        fill="currentColor"
-        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-      />
-    </svg>
+    <StrokeIcon {...props}>
+      <path d="M12 5a7 7 0 1 1-7 7" />
+    </StrokeIcon>
   );
 }

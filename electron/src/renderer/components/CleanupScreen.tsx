@@ -255,7 +255,7 @@ export function CleanupScreen() {
       )}
       {!hasScanned && !scanning && duplicateGroups.length === 0 && (
         <EmptyState
-          icon={<ClipboardIcon className="w-8 h-8" strokeWidth={1.5} />}
+          icon={<ClipboardIcon className="w-8 h-8" />}
           title="Find duplicate images"
           description="Find exact and visual duplicates."
           action={

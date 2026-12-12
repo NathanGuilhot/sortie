@@ -310,7 +310,7 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
             aria-label="Close settings"
             className={`-mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-gray-500 transition-colors motion-reduce:transition-none enabled:hover:bg-gray-100 enabled:hover:text-gray-700 disabled:opacity-40 ${FOCUS_RING}`}
           >
-            <XIcon strokeWidth={2.5} />
+            <XIcon />
           </button>
         </header>
 

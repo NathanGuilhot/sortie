@@ -1,6 +1,6 @@
 import type { FolderWithStats, SortieProgress } from 'shared';
 import { CopyText } from './CopyText';
-import { PhotoIcon, RefreshIcon, TrashIcon } from './icons';
+import { PhotoIcon, RefreshIcon, TrashIcon, SpinnerIcon } from './icons';
 import { formatRelativeTime, formatSize } from './folderScannerUtils';
 
 interface FolderScannerCardProps {
@@ -96,7 +96,7 @@ export function FolderScannerCard({
 
       <div className="flex items-center gap-3 mt-3 text-xs text-gray-500">
         <span className="flex items-center gap-1">
-          <PhotoIcon className="w-3.5 h-3.5" strokeWidth={2} />
+          <PhotoIcon className="w-3.5 h-3.5" />
           {folder.image_count.toLocaleString()} images
         </span>
         <span>{formatSize(folder.total_size)}</span>
@@ -147,7 +147,7 @@ export function FolderScannerCard({
             onClick={onCancelScan}
             className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-red-600 hover:bg-red-50 rounded-md transition-colors cursor-pointer"
           >
-            <div className="animate-spin rounded-full h-3 w-3 border-2 border-red-300 border-t-red-600" />
+            <SpinnerIcon className="w-3 h-3 animate-spin text-red-600" />
             Cancel
             {scanProgress ? ` (${checkedCount}/${totalCount} checked)` : ''}
           </button>

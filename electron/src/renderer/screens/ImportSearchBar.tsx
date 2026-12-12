@@ -1,4 +1,4 @@
-import { BookIcon, FilterIcon, XIcon } from '../components/icons';
+import { BookIcon, FilterIcon, XIcon, SpinnerIcon } from '../components/icons';
 
 import type { FormEvent, KeyboardEvent, RefObject } from 'react';
 
@@ -54,7 +54,7 @@ export function ImportSearchBar({
             : 'bg-white/80 backdrop-blur-lg shadow-lg shadow-black/5 border-gray-200/60'
         }`}
       >
-        <BookIcon className="w-4 h-4 text-gray-400 shrink-0" strokeWidth={2} />
+        <BookIcon className="w-4 h-4 text-gray-400 shrink-0" />
 
         <input
           ref={inputRef}
@@ -68,9 +68,7 @@ export function ImportSearchBar({
           onKeyDown={onKeyDown}
         />
 
-        {loading && (
-          <div className="animate-spin rounded-full h-4 w-4 border-2 border-gray-300 border-t-gray-600 shrink-0" />
-        )}
+        {loading && <SpinnerIcon className="w-4 h-4 animate-spin text-gray-600 shrink-0" />}
 
         {input && (
           <button

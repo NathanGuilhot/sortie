@@ -1,4 +1,4 @@
-import { XIcon } from './icons';
+import { XIcon, SpinnerIcon } from './icons';
 import type { SortieProgress } from 'shared';
 
 export function OnboardingScanProgressPill({
@@ -14,7 +14,7 @@ export function OnboardingScanProgressPill({
   return (
     <div className="fixed bottom-14 left-1/2 -translate-x-1/2 z-30 animate-fade-in">
       <div className="flex items-center gap-3 bg-white rounded-full shadow-xl shadow-black/10 border border-gray-200/60 px-4 py-2 min-w-[280px]">
-        <div className="animate-spin rounded-full h-4 w-4 border-2 border-lavender border-t-ink shrink-0" />
+        <SpinnerIcon className="w-4 h-4 animate-spin text-ink shrink-0" />
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between text-xs text-ink">
             <span>Checking your folder</span>

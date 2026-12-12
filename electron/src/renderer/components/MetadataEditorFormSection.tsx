@@ -3,10 +3,10 @@ import type { Image, TagSuggestion } from 'shared';
 import { AddToBoardButton } from './AddToBoardButton';
 import { LinkPreviewCard } from './LinkPreviewCard';
 import {
-  BulbIcon,
+  SparkleIcon,
   CalendarIcon,
   DocumentIcon,
-  FolderOpenIcon,
+  BoardsIcon,
   LinkIcon,
   MapPinIcon,
   PlusIcon,
@@ -49,15 +49,12 @@ export function MetadataEditorFormSection({
 }: MetadataEditorFormSectionProps) {
   return (
     <div className="space-y-4 mb-6">
-      <MetadataField
-        icon={<FolderOpenIcon className="w-3.5 h-3.5" strokeWidth={2} />}
-        label="Boards"
-      >
+      <MetadataField icon={<BoardsIcon className="w-3.5 h-3.5" />} label="Boards">
         <AddToBoardButton imageId={image.id} imageTags={image.tags || []} />
       </MetadataField>
 
       {suggestions.length > 0 && (
-        <MetadataField icon={<BulbIcon className="w-3.5 h-3.5" />} label="Suggested">
+        <MetadataField icon={<SparkleIcon className="w-3.5 h-3.5" />} label="Suggested">
           <div className="flex flex-wrap gap-1.5">
             {suggestions.map((suggestion) => (
               <span
@@ -71,14 +68,14 @@ export function MetadataEditorFormSection({
                   className="w-6 h-6 flex items-center justify-center rounded-full text-ink/60 hover:text-ink hover:bg-lavender/30 transition-colors"
                   title="Add to board"
                 >
-                  <PlusIcon className="w-3 h-3" strokeWidth={2.5} />
+                  <PlusIcon className="w-3 h-3" />
                 </button>
                 <button
                   onClick={() => onDismissSuggestion(suggestion)}
                   className="w-6 h-6 flex items-center justify-center rounded-full text-ink/40 hover:text-gray-600 hover:bg-gray-100 transition-colors"
                   title="Dismiss"
                 >
-                  <XIcon className="w-3 h-3" strokeWidth={2.5} />
+                  <XIcon className="w-3 h-3" />
                 </button>
               </span>
             ))}

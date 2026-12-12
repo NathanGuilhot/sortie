@@ -3,7 +3,7 @@ import { Image } from 'shared';
 import { useImageStore } from '../stores/imageStore';
 import { isGif } from './gif-utils';
 import { GifBadge } from './gif';
-import { BulbIcon, RefreshIcon, XIcon } from './icons';
+import { SparkleIcon, RefreshIcon, XIcon } from './icons';
 import { buildSortieFileUrl, buildSortieThumbUrl } from './sortieImageUrl';
 
 const THUMB_SIZE = 96;
@@ -64,7 +64,7 @@ export function BoardSuggestionsRow({ tagId, excludeIds, onAdd }: BoardSuggestio
   return (
     <div className="mt-8 border-t border-gray-200 pt-5">
       <label className="flex items-center gap-1.5 text-xs font-medium text-gray-500 mb-2.5">
-        <BulbIcon className="w-3.5 h-3.5" />
+        <SparkleIcon className="w-3.5 h-3.5" />
         Suggested to add
       </label>
       <div className="overflow-x-auto pb-2">
@@ -111,7 +111,7 @@ export function BoardSuggestionsRow({ tagId, excludeIds, onAdd }: BoardSuggestio
                       title="Dismiss suggestion"
                       aria-label="Dismiss suggestion"
                     >
-                      <XIcon className="w-2.5 h-2.5" strokeWidth={2.5} />
+                      <XIcon className="w-2.5 h-2.5" />
                     </button>
                   </div>
                 );

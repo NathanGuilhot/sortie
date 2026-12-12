@@ -4,7 +4,7 @@ import { Board } from 'shared';
 import { useBoardStore } from '../stores/boardStore';
 import { BoardCover } from '../components/BoardCover';
 import { boardDropAttribute, useDropToSaveStore } from '../components/dropToSave';
-import { PlusIcon, FolderOpenIcon, DotsIcon } from '../components/icons';
+import { PlusIcon, BoardsIcon, DotsIcon } from '../components/icons';
 
 export function BoardsIndexScreen() {
   const navigate = useNavigate();
@@ -64,7 +64,7 @@ export function BoardsIndexScreen() {
             onClick={() => setCreating(true)}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg bg-ink text-white hover:bg-ink/90"
           >
-            <PlusIcon className="w-3.5 h-3.5" strokeWidth={2.5} />
+            <PlusIcon className="w-3.5 h-3.5" />
             New board
           </button>
         </div>
@@ -107,7 +107,7 @@ export function BoardsIndexScreen() {
         {!loading && boards.length === 0 && !creating && (
           <div className="flex flex-col items-center justify-center py-20 text-center">
             <div className="w-14 h-14 rounded-2xl bg-gray-100 flex items-center justify-center mb-4">
-              <FolderOpenIcon className="w-6 h-6 text-gray-400" />
+              <BoardsIcon className="w-6 h-6 text-gray-400" />
             </div>
             <p className="text-sm text-gray-600 mb-1">No boards yet</p>
             <p className="text-xs text-gray-400">

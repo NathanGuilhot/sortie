@@ -2,7 +2,7 @@ import { RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { hasScoredSearchDimension } from 'shared';
 import { useImageStore } from '../stores/imageStore';
 import { toast } from '../stores/toastStore';
-import { ArrowDownIcon, RefreshIcon } from './icons';
+import { ArrowDownIcon, RefreshIcon, SpinnerIcon } from './icons';
 
 interface RefreshControlProps {
   scrollContainerRef: RefObject<HTMLDivElement | null>;
@@ -158,7 +158,7 @@ export function RefreshControl({ scrollContainerRef }: RefreshControlProps) {
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/90 backdrop-blur-lg border border-gray-200/60 shadow text-xs text-gray-600">
             {refreshing ? (
               <>
-                <div className="animate-spin rounded-full h-3.5 w-3.5 border-2 border-gray-300 border-t-gray-600" />
+                <SpinnerIcon className="w-3.5 h-3.5 animate-spin text-gray-600" />
                 <span>Reshuffling…</span>
               </>
             ) : (

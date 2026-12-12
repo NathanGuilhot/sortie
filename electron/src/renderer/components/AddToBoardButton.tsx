@@ -51,7 +51,7 @@ export function AddToBoardButton({ imageId, imageTags }: AddToBoardButtonProps) 
               className="w-4 h-4 flex items-center justify-center rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-200"
               aria-label={`Remove from ${board.name}`}
             >
-              <XIcon className="w-2.5 h-2.5" strokeWidth={3} />
+              <XIcon className="w-2.5 h-2.5" />
             </button>
           </span>
         ))}
@@ -59,7 +59,7 @@ export function AddToBoardButton({ imageId, imageTags }: AddToBoardButtonProps) 
           onClick={() => setOpen(true)}
           className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-full border border-dashed border-gray-300 text-gray-500 hover:border-gray-400 hover:text-gray-700 transition-colors"
         >
-          <PlusIcon className="w-3 h-3" strokeWidth={2.5} />
+          <PlusIcon className="w-3 h-3" />
           Add to board
         </button>
       </div>

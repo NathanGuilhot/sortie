@@ -1,6 +1,6 @@
 import React, { type MutableRefObject } from 'react';
 import { type EmbedderStatus } from 'shared';
-import { SearchIcon, XIcon, FilterIcon } from './icons';
+import { SearchIcon, XIcon, FilterIcon, SpinnerIcon } from './icons';
 import { SearchBarAdvancedFilters } from './searchBar/SearchBarAdvancedFilters';
 import { useGallerySearchBar } from './searchBar/useGallerySearchBar';
 import { IMAGE_SEARCH_DROP_ATTRIBUTE } from './dropToSave';
@@ -78,9 +78,7 @@ export function SearchBar({ inputRef }: SearchBarProps) {
           disabled={!!activeImageQuery}
         />
 
-        {loading && (
-          <div className="animate-spin rounded-full h-4 w-4 border-2 border-gray-300 border-t-gray-600 shrink-0" />
-        )}
+        {loading && <SpinnerIcon className="w-4 h-4 animate-spin text-gray-600 shrink-0" />}
 
         {activeImageQuery && (
           <button
@@ -160,7 +158,7 @@ function SearchStatusNotice({ embedderStatus }: { embedderStatus: EmbedderStatus
   if (embedderStatus.state === 'warming') {
     return (
       <div className="mt-2 flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/95 border border-gray-200/60 shadow text-xs text-gray-500 w-fit mx-auto">
-        <div className="animate-spin rounded-full h-3 w-3 border-2 border-gray-300 border-t-gray-500" />
+        <SpinnerIcon className="w-3 h-3 animate-spin text-gray-500" />
         <span>Loading search model…</span>
       </div>
     );

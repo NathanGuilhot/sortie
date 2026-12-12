@@ -418,7 +418,7 @@ function DraggableTile({
         title="Remove from board"
         aria-label="Remove from board"
       >
-        <XIcon className="w-3 h-3" strokeWidth={2.5} />
+        <XIcon className="w-3 h-3" />
       </button>
     </div>
   );

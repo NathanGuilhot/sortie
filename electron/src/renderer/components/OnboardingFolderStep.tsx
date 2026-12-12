@@ -1,4 +1,4 @@
-import { FolderIcon, ArrowRightIcon } from './icons';
+import { FolderIcon, ArrowRightIcon, SpinnerIcon } from './icons';
 
 export type SuggestedFolder = {
   path: string;
@@ -104,10 +104,7 @@ function FolderCard({
             primary ? 'bg-white/10' : 'bg-cream'
           }`}
         >
-          <FolderIcon
-            className={`w-5 h-5 ${primary ? 'text-white' : 'text-ink'}`}
-            strokeWidth={1.8}
-          />
+          <FolderIcon className={`w-5 h-5 ${primary ? 'text-white' : 'text-ink'}`} />
         </div>
         <div className="min-w-0">
           <div className="text-sm font-semibold">{title}</div>
@@ -121,11 +118,7 @@ function FolderCard({
           {hint ?? ''}
         </span>
         {loading ? (
-          <div
-            className={`animate-spin rounded-full h-4 w-4 border-2 ${
-              primary ? 'border-white/30 border-t-white' : 'border-ink/20 border-t-ink'
-            }`}
-          />
+          <SpinnerIcon className={`w-4 h-4 animate-spin ${primary ? 'text-white' : 'text-ink'}`} />
         ) : (
           <ArrowRightIcon
             className={`w-4 h-4 transition-transform group-hover:translate-x-0.5 ${

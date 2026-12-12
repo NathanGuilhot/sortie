@@ -34,7 +34,6 @@ export function FavoritesFilterToggle({
         <HeartIcon
           className={`w-[11px] h-[11px] ${checked ? 'text-white' : 'text-gray-500'}`}
           filled={checked}
-          strokeWidth={checked ? 0 : 2}
         />
       </div>
       <span className="text-xs text-gray-600">Favorites</span>

@@ -5,7 +5,7 @@ import { usePinterestStore } from '../stores/pinterestStore';
 import type { Position } from './masonry-layout';
 import { isGifUrl } from './gif-utils';
 import { GifBadge } from './gif';
-import { CheckIcon } from './icons';
+import { CheckIcon, SpinnerIcon } from './icons';
 
 interface PinterestResultCardProps {
   pin: PinterestResult;
@@ -119,12 +119,12 @@ export const PinterestResultCard = memo(function PinterestResultCard({
           >
             {isImported ? (
               <span className="flex items-center gap-1">
-                <CheckIcon className="w-3 h-3" strokeWidth={3} />
+                <CheckIcon className="w-3 h-3" />
                 Imported
               </span>
             ) : isPending ? (
               <span className="flex items-center gap-1">
-                <span className="inline-block w-3 h-3 border-2 border-ink/30 border-t-ink rounded-full animate-spin" />
+                <SpinnerIcon className="w-3 h-3 animate-spin text-ink" />
                 Importing
               </span>
             ) : (

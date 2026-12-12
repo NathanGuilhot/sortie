@@ -160,7 +160,7 @@ export function CancelButton({ children, onClick }: { children: ReactNode; onCli
       onClick={onClick}
       className="flex items-center gap-2 px-4 py-2.5 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors text-sm font-medium cursor-pointer"
     >
-      <div className="animate-spin rounded-full h-4 w-4 border-2 border-white/30 border-t-white" />
+      <SpinnerIcon className="w-4 h-4 animate-spin text-white" />
       {children}
     </button>
   );
