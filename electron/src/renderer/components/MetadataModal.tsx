@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { Image, SearchResult } from 'shared';
 import { MetadataEditor } from './MetadataEditor';
-import { CopyText } from './CopyText';
 import { SimilarityGrid } from './SimilarityGrid';
 import { OcrOverlay } from './OcrOverlay';
 import { useImageStore } from '../stores/imageStore';
@@ -10,9 +9,11 @@ import { ChevronLeftIcon, EditIcon, InfoIcon, XIcon } from './icons';
 import { buildSortieFileUrl } from './sortieImageUrl';
 import { useImageDragOut } from './useImageDragOut';
 import { ImageCropEditor } from './ImageCropEditor';
+import { useViewerZoom, type Size } from './useViewerZoom';
 
 const WHEEL_SWIPE_THRESHOLD_PX = 45;
 const WHEEL_SWIPE_IDLE_RESET_MS = 160;
+const ZOOM_KEY_STEP = 1.5;
 
 interface MetadataModalProps {
   image: Image;
@@ -49,10 +50,21 @@ export function MetadataModal({
     reason: string | null;
   }>({ editable: false, reason: 'Checking whether this image can be edited…' });
   const replaceImage = useImageStore((s) => s.replaceImage);
-  const [imageLoaded, setImageLoaded] = useState(false);
+  const imageSrc = buildSortieFileUrl(image.file_path, image.file_mtime_ms);
+  // Natural size of the last image that loaded. The box keeps it while the next
+  // image loads, so the old one fades out in place.
+  const [loaded, setLoaded] = useState<(Size & { src: string }) | null>(null);
+  const imageLoaded = loaded?.src === imageSrc;
   const [similarImages, setSimilarImages] = useState<SearchResult[]>([]);
-  const imgRef = useRef<HTMLImageElement>(null);
   const modalRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const panRef = useRef<{
+    pointerId: number;
+    x: number;
+    y: number;
+    startX: number;
+    startY: number;
+  } | null>(null);
   const cache = useRef(new Map<number, SearchResult[]>());
   const wheelSwipeConsumedRef = useRef(false);
   const wheelSwipeResetRef = useRef<number | null>(null);
@@ -60,11 +72,13 @@ export function MetadataModal({
   // text selection released on the backdrop would otherwise close the modal.
   const pressedBackdropRef = useRef(false);
   const { dragProps } = useImageDragOut(image);
+  const zoom = useViewerZoom(stageRef, loaded, imageSrc);
+  const { zoomBy, reset: resetZoom } = zoom;
+  const fitted = loaded && { width: loaded.width * zoom.fit, height: loaded.height * zoom.fit };
 
-  // Reset image loaded state when image changes
+  // Reset edit state when image changes
   /* eslint-disable react-hooks/set-state-in-effect -- intentional reset on prop change */
   useEffect(() => {
-    setImageLoaded(false);
     setEditing(false);
     void window.sortieAPI
       .getImageEditEligibility(image.id)
@@ -137,6 +151,9 @@ export function MetadataModal({
         return;
       }
 
+      // Cmd/Ctrl with these keys zoom the whole app from the View menu.
+      const plainKey = !e.metaKey && !e.ctrlKey && !e.altKey;
+
       switch (e.key) {
         case 'Escape':
           onClose();
@@ -168,9 +185,31 @@ export function MetadataModal({
         case 'i':
           setShowMetadata((prev) => !prev);
           break;
+        case '=':
+        case '+':
+          if (plainKey) zoomBy(ZOOM_KEY_STEP);
+          break;
+        case '-':
+          if (plainKey) zoomBy(1 / ZOOM_KEY_STEP);
+          break;
+        case '0':
+          if (plainKey) resetZoom();
+          break;
       }
     },
-    [editing, onClose, onNavigate, onBack, onForward, canGoBack, canGoForward, images, image.id],
+    [
+      editing,
+      onClose,
+      onNavigate,
+      onBack,
+      onForward,
+      canGoBack,
+      canGoForward,
+      images,
+      image.id,
+      zoomBy,
+      resetZoom,
+    ],
   );
 
   useEffect(() => {
@@ -192,6 +231,8 @@ export function MetadataModal({
     if (!element) return;
 
     const handleWheel = (event: WheelEvent) => {
+      // The image stage already used this wheel to zoom or pan.
+      if (event.defaultPrevented) return;
       if (Math.abs(event.deltaX) < WHEEL_SWIPE_THRESHOLD_PX) return;
       if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
 
@@ -230,9 +271,9 @@ export function MetadataModal({
       {/* Dark backdrop */}
       <div className="absolute inset-0 bg-black/90" {...backdropCloseProps} />
 
-      {/* Top bar */}
-      <div className="absolute top-0 left-0 right-0 h-14 flex items-center justify-between px-6 z-10">
-        <div className="flex items-center gap-2 min-w-0">
+      {/* Top bar: floats over the sidebars so the image can use the full height */}
+      <div className="absolute top-0 left-0 right-0 h-14 flex items-center justify-between px-6 z-10 pointer-events-none">
+        <div className="flex items-center gap-2 pointer-events-auto">
           <button
             onClick={onBack}
             disabled={!canGoBack}
@@ -255,11 +296,8 @@ export function MetadataModal({
           >
             <ChevronLeftIcon className="w-5 h-5 rotate-180" />
           </button>
-          <CopyText value={image.file_name} className="text-white/80 text-sm truncate max-w-md">
-            {image.file_name}
-          </CopyText>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 pointer-events-auto">
           <button
             onClick={() => {
               setShowMetadata(false);
@@ -298,44 +336,121 @@ export function MetadataModal({
       </div>
 
       {/* Three-panel layout */}
-      <div className="absolute inset-0 top-14 flex">
+      <div className="absolute inset-0 flex">
         {/* Left sidebar: similar images */}
         <div
-          className="w-[200px] flex-shrink-0 overflow-hidden p-2"
+          className="w-[200px] flex-shrink-0 overflow-hidden px-2 pb-2 pt-14"
           onClick={(e) => e.stopPropagation()}
         >
           <SimilarityGrid images={leftImages} onImageClick={handleSimilarImageClick} columns={2} />
         </div>
 
-        {/* Center image */}
+        {/* Center image: fitted by default; pinch, Cmd+scroll, double-click or +/- zoom */}
         <div
-          className="flex-1 flex items-center justify-center p-4 min-w-0 h-full overflow-hidden"
+          ref={stageRef}
+          // clip, not hidden: a hidden box can still be scrolled (e.g. focusing an
+          // OCR link), which would shift the zoomed image out of step with the pan.
+          className="flex-1 relative min-w-0 h-full overflow-clip"
           {...backdropCloseProps}
         >
-          <div className="relative inline-block max-w-full max-h-full">
+          {/*
+            The image and its OCR text are laid out once at the fitted size and
+            zoomed with a transform, so a text selection moves with the image.
+          */}
+          <div
+            className="absolute"
+            onPointerDown={(event) => {
+              // Text keeps its own selection; the rest of a zoomed image pans.
+              if (!zoom.overflowing || event.button !== 0) return;
+              if ((event.target as Element).closest('[data-ocr-block]')) return;
+              // Stops a drag from the image starting a text selection.
+              event.preventDefault();
+              event.currentTarget.setPointerCapture(event.pointerId);
+              panRef.current = {
+                pointerId: event.pointerId,
+                x: event.clientX,
+                y: event.clientY,
+                startX: event.clientX,
+                startY: event.clientY,
+              };
+            }}
+            onPointerMove={(event) => {
+              const pan = panRef.current;
+              if (!pan || pan.pointerId !== event.pointerId) return;
+              if (!(event.buttons & 1)) {
+                panRef.current = null;
+                return;
+              }
+              zoom.panBy(event.clientX - pan.x, event.clientY - pan.y);
+              panRef.current = { ...pan, x: event.clientX, y: event.clientY };
+            }}
+            onPointerUp={(event) => {
+              const pan = panRef.current;
+              panRef.current = null;
+              if (!pan || pan.pointerId !== event.pointerId) return;
+              // A click without a drag clears the selection, as it does unzoomed.
+              const distance =
+                Math.abs(event.clientX - pan.startX) + Math.abs(event.clientY - pan.startY);
+              if (distance <= 3) window.getSelection()?.removeAllRanges();
+            }}
+            // On the wrapper: while panning, pointer capture sends clicks here, not to the img.
+            onDoubleClick={(event) => {
+              if ((event.target as Element).closest('[data-ocr-block]')) return;
+              zoom.toggle(zoom.anchorFromClient(event.clientX, event.clientY));
+            }}
+            onPointerCancel={() => (panRef.current = null)}
+            style={
+              fitted
+                ? {
+                    ...fitted,
+                    left: '50%',
+                    top: '50%',
+                    transform: `translate(calc(-50% + ${zoom.view.x}px), calc(-50% + ${zoom.view.y}px)) scale(${zoom.view.scale / zoom.fit})`,
+                  }
+                : undefined
+            }
+          >
             <img
-              ref={imgRef}
-              src={buildSortieFileUrl(image.file_path, image.file_mtime_ms)}
+              src={imageSrc}
               alt={image.file_name}
-              className={`block max-w-full object-contain transition-opacity duration-200 ${
+              className={`block w-full h-full transition-opacity duration-200 ${
                 imageLoaded ? 'opacity-100' : 'opacity-0'
-              }`}
-              style={{ maxHeight: 'calc(100vh - 56px - 32px)' }}
-              onLoad={() => setImageLoaded(true)}
-              {...dragProps}
+              } ${zoom.overflowing ? 'cursor-grab active:cursor-grabbing' : ''}`}
+              // Enlarged pixels stay sharp, so pixel art and close-ups are not blurred.
+              style={{ imageRendering: zoom.view.scale >= 2 ? 'pixelated' : 'auto' }}
+              onLoad={(event) =>
+                setLoaded({
+                  src: imageSrc,
+                  width: event.currentTarget.naturalWidth,
+                  height: event.currentTarget.naturalHeight,
+                })
+              }
+              // A zoomed image is dragged to pan; drag-out works from the fitted view.
+              {...(zoom.overflowing ? { draggable: false } : dragProps)}
             />
-            <OcrOverlay
-              imageId={image.id}
-              imgRef={imgRef}
-              imageLoaded={imageLoaded}
-              highlights={ocrHighlights}
-            />
+            {fitted && imageLoaded && (
+              <OcrOverlay
+                imageId={image.id}
+                width={fitted.width}
+                height={fitted.height}
+                highlights={ocrHighlights}
+              />
+            )}
           </div>
+          {zoom.zoomed && (
+            <button
+              onClick={zoom.reset}
+              className="absolute bottom-4 left-1/2 -translate-x-1/2 h-8 px-3 rounded-full bg-black/60 text-white/70 text-xs tabular-nums hover:text-white transition-colors"
+              title="Fit to screen (0)"
+            >
+              {Math.round(zoom.view.scale * 100)}%
+            </button>
+          )}
         </div>
 
         {/* Right sidebar: similar images */}
         <div
-          className="w-[200px] flex-shrink-0 overflow-hidden p-2"
+          className="w-[200px] flex-shrink-0 overflow-hidden px-2 pb-2 pt-14"
           onClick={(e) => e.stopPropagation()}
         >
           <SimilarityGrid images={rightImages} onImageClick={handleSimilarImageClick} columns={2} />
@@ -344,7 +459,7 @@ export function MetadataModal({
         {/* Metadata panel: overlaid on the right */}
         {showMetadata && (
           <div
-            className="absolute top-0 right-0 bottom-0 w-96 bg-white/95 backdrop-blur-sm shadow-2xl overflow-y-auto animate-slide-in-right"
+            className="absolute top-14 right-0 bottom-0 w-96 bg-white/95 backdrop-blur-sm shadow-2xl overflow-y-auto animate-slide-in-right"
             style={{ overscrollBehavior: 'contain' }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -359,7 +474,6 @@ export function MetadataModal({
           onApplied={(updated) => {
             replaceImage(updated);
             setEditing(false);
-            setImageLoaded(false);
           }}
         />
       )}

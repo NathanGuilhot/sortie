@@ -4,21 +4,16 @@ import { OcrTextLayer } from './OcrTextLayer';
 
 interface Props {
   imageId: number;
-  imgRef: React.RefObject<HTMLImageElement | null>;
-  imageLoaded: boolean;
+  /** Size of the image box the overlay covers, in px; it fills its positioned parent. */
+  width: number;
+  height: number;
   /** Text matched by the current search, highlighted over the image. */
   highlights?: OcrTextRange[];
 }
 
-export function OcrOverlay({ imageId, imgRef, imageLoaded, highlights }: Props) {
+export function OcrOverlay({ imageId, width, height, highlights }: Props) {
   const [blocks, setBlocks] = useState<OcrBlock[]>([]);
   const [available, setAvailable] = useState<boolean | null>(null);
-  const [rect, setRect] = useState<{
-    top: number;
-    left: number;
-    width: number;
-    height: number;
-  } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -55,51 +50,14 @@ export function OcrOverlay({ imageId, imgRef, imageLoaded, highlights }: Props) 
     };
   }, [imageId]);
 
-  useEffect(() => {
-    const img = imgRef.current;
-    if (!img || !imageLoaded) return;
-
-    const update = () => {
-      const parent = img.offsetParent as HTMLElement | null;
-      if (!parent) return;
-      const parentRect = parent.getBoundingClientRect();
-      const imgRect = img.getBoundingClientRect();
-      setRect({
-        top: imgRect.top - parentRect.top,
-        left: imgRect.left - parentRect.left,
-        width: imgRect.width,
-        height: imgRect.height,
-      });
-    };
-    update();
-
-    const ro = new ResizeObserver(update);
-    ro.observe(img);
-    window.addEventListener('resize', update);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener('resize', update);
-    };
-  }, [imgRef, imageLoaded]);
-
   if (available === false) return null;
-  if (!rect) return null;
 
   return (
-    <div
-      className="pointer-events-none absolute"
-      style={{
-        top: rect.top,
-        left: rect.left,
-        width: rect.width,
-        height: rect.height,
-      }}
-      data-ocr-overlay
-    >
+    <div className="pointer-events-none absolute inset-0" data-ocr-overlay>
       <OcrTextLayer
         blocks={blocks}
-        width={rect.width}
-        height={rect.height}
+        width={width}
+        height={height}
         highlights={highlights}
         interactive
       />
