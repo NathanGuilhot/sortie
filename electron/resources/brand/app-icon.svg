@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 1024 1024" width="1024" height="1024" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="10"/>
+      <feOffset dy="10"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.14"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="#FFFFFF"/>
+  <g filter="url(#shadow)" transform="translate(190 468) scale(0.77)" stroke-width="100" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M580 380V150A130 130 0 0 1 840 150V380Z" fill="#E4D9F6" stroke="#B39CE0"/>
+    <path d="M0 380V0A228 228 0 0 1 456 0V380Z" fill="#FCDCD2" stroke="#EE8A72"/>
+    <circle cx="228" cy="80" r="66" fill="#5FC39E"/>
+    <path d="M700 -340L733.44 -263.44L810 -230L733.44 -196.56L700 -120L666.56 -196.56L590 -230L666.56 -263.44Z" fill="#F7BE3A" stroke="#F7BE3A" stroke-width="40"/>
+  </g>
+  <rect x="101" y="101" width="822" height="822" rx="184" fill="none" stroke="#2E2D42" stroke-opacity="0.08" stroke-width="2"/>
+</svg>

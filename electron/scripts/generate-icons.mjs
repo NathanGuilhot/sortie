@@ -9,7 +9,10 @@ const __dirname = path.dirname(__filename)
 const electronRoot = path.resolve(__dirname, '..')
 
 const brandDir = path.join(electronRoot, 'resources/brand')
-const colorSvgPath = path.join(brandDir, 'logo.svg')
+// Full app icon (tile included): chunkier strokes and deeper tones than logo.svg so it holds up in the Dock.
+const appIconSvgPath = path.join(brandDir, 'app-icon.svg')
+const appIconSmallSvgPath = path.join(brandDir, 'app-icon-small.svg')
+const appIconTinySvgPath = path.join(brandDir, 'app-icon-tiny.svg')
 // Small-size cuts: thicker lines; at 16px only the front arch, sun and sparkle.
 const smallSvgPath = path.join(brandDir, 'logo-small.svg')
 const tinySvgPath = path.join(brandDir, 'logo-tiny.svg')
@@ -80,6 +83,10 @@ async function renderMaster(svgBuffer) {
     ]))
 }
 
+async function renderAppIcon(svgBuffer) {
+  return pngBuffer(sharp(svgBuffer).resize(MASTER_SIZE, MASTER_SIZE))
+}
+
 async function applyRoundedCorners(source, size) {
   const scale = size / MASTER_SIZE
   const radius = Math.max(2, Math.round(CORNER_RADIUS * scale))
@@ -97,8 +104,8 @@ async function resizeMaster(master, size) {
 
 // Picks the drawing made for the target size.
 function masterFor(masters, size) {
-  if (size <= 16) return masters.tiny
-  if (size <= 32) return masters.small
+  if (size <= 16) return masters.appTiny
+  if (size <= 32) return masters.appSmall
   return masters.main
 }
 
@@ -143,7 +150,7 @@ async function writeIcns() {
 }
 
 async function generate() {
-  for (const svgPath of [colorSvgPath, smallSvgPath, tinySvgPath]) {
+  for (const svgPath of [appIconSvgPath, appIconSmallSvgPath, appIconTinySvgPath, smallSvgPath, tinySvgPath]) {
     if (!fs.existsSync(svgPath)) {
       console.error(`Missing source SVG: ${svgPath}`)
       process.exit(1)
@@ -155,9 +162,11 @@ async function generate() {
   ensureDir(iconsetDir)
   ensureDir(rendererPublicDir)
 
-  console.log('Rendering 1024x1024 masters from logo.svg, logo-small.svg, logo-tiny.svg...')
+  console.log('Rendering 1024x1024 masters from app-icon*.svg, logo-small.svg, logo-tiny.svg...')
   const masters = {
-    main: await renderMaster(fs.readFileSync(colorSvgPath)),
+    main: await renderAppIcon(fs.readFileSync(appIconSvgPath)),
+    appSmall: await renderAppIcon(fs.readFileSync(appIconSmallSvgPath)),
+    appTiny: await renderAppIcon(fs.readFileSync(appIconTinySvgPath)),
     small: await renderMaster(fs.readFileSync(smallSvgPath)),
     tiny: await renderMaster(fs.readFileSync(tinySvgPath)),
   }
