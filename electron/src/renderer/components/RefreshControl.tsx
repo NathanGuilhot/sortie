@@ -33,9 +33,8 @@ export function RefreshControl({ scrollContainerRef }: RefreshControlProps) {
   const [pullDistance, setPullDistance] = useState(0);
   const pullDistanceRef = useRef(0);
 
-  // Scored queries own their own order; disable reshuffle in that case.
-  const hasScoredDimension = hasScoredSearchDimension(lastQuery);
-  const disabled = hasScoredDimension;
+  // Scored and recently added queries own their order; nothing to reshuffle.
+  const disabled = hasScoredSearchDimension(lastQuery) || !!lastQuery?.recentlyAdded;
 
   const triggerRefresh = useCallback(async () => {
     if (disabled || refreshing) return;

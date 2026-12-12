@@ -55,6 +55,7 @@ export function useGallerySearchBar({
     folderFilter,
     paletteFilters,
     originFilter,
+    recentlyAdded,
     clearFilters,
   } = useUIStore();
   const loading = useImageStore((state) => state.loading);
@@ -79,7 +80,8 @@ export function useGallerySearchBar({
     showFavoritesOnly ||
     folderFilter !== null ||
     paletteFilters.length > 0 ||
-    originFilter !== null;
+    originFilter !== null ||
+    recentlyAdded;
 
   const {
     isDragActive,

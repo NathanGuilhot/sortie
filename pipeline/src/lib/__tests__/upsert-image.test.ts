@@ -39,6 +39,18 @@ describe('DatabaseImageRepository.upsertImage', () => {
     expect(result.id).toBeGreaterThan(0);
   });
 
+  it('keeps the date the image was first added on re-upsert', () => {
+    const { id } = testDb.manager.images.upsertImage(baseImage);
+    testDb.raw.prepare("UPDATE images SET created_at = '2026-01-01 00:00:00' WHERE id = ?").run(id);
+
+    testDb.manager.images.upsertImage({ ...baseImage, file_size: 2000, file_hash: 'hash-v2' });
+
+    const row = testDb.raw.prepare('SELECT created_at FROM images WHERE id = ?').get(id) as {
+      created_at: string;
+    };
+    expect(row.created_at).toBe('2026-01-01 00:00:00');
+  });
+
   it('preserves user-edited metadata and related-table rows on re-upsert', () => {
     const { id } = testDb.manager.images.upsertImage(baseImage);
     const { raw: db } = testDb;

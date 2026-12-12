@@ -10,11 +10,13 @@ import type {
   ExternalImportComplete,
   ExternalImportProgress,
 } from 'shared';
-import { runWithConcurrency } from 'pipeline';
+import { computeFileHash, readFileEvidence, runWithConcurrency } from 'pipeline';
 import type { DatabaseService } from './database';
+import type { AddImageResult } from './database/images';
 import type { FolderAvailabilityMonitor } from './folderAvailability';
 import type { WatcherService } from './watcher';
 import { emitToRenderer } from './ipc/events';
+import { isPathInside } from './protocol-guard';
 
 export interface ExternalImportInvocation {
   action: ExternalImportAction;
@@ -26,6 +28,10 @@ interface ExternalImportServiceDeps {
   watcherService: WatcherService;
   availabilityMonitor: FolderAvailabilityMonitor;
   getWindow(): BrowserWindow | null;
+  /** Creates and returns the unwatched folder that holds copied imports. */
+  ensureImportFolder(): Promise<string>;
+  /** Sortie's own caches; a drag out of the app hands these back on a drop. */
+  userDataPath: string;
 }
 
 const ACTION_ALIASES: Record<string, ExternalImportAction> = {
@@ -166,10 +172,84 @@ export class ExternalImportService {
     });
   }
 
+  /** Copies dropped images into the import folder so they outlive their source. */
+  async saveDroppedImages(paths: string[], tagId: number | null): Promise<void> {
+    const jobId = crypto.randomUUID();
+    const action: ExternalImportAction = tagId === null ? 'add-images-to-gallery' : 'add-to-board';
+    const sources = await collectImagePaths(
+      Array.from(new Set(paths.map(normalizeExternalImportPath))).filter(
+        (filePath) => !isPathInside(this.deps.userDataPath, filePath),
+      ),
+      false,
+    );
+    if (sources.length === 0) {
+      this.emitComplete({ jobId, action, imported: 0, skipped: 0, failed: 0 });
+      return;
+    }
+
+    const importFolder = await this.deps.ensureImportFolder();
+    // Images run in parallel, so identical files in one drop share the first one's copy.
+    const copiesByHash = new Map<string, Promise<AddImageResult>>();
+    const result = await this.importImages(
+      jobId,
+      'add-images-to-gallery',
+      sources,
+      async (source) => {
+        const hash = await computeFileHash(source);
+        const earlier = copiesByHash.get(hash);
+        if (earlier) return { imageId: (await earlier).imageId, skipped: true };
+        const copy = this.copyUnlessKnown(source, hash, importFolder);
+        copiesByHash.set(hash, copy);
+        return await copy;
+      },
+    );
+
+    let complete: ExternalImportComplete = {
+      jobId,
+      action: 'add-images-to-gallery',
+      imported: result.imported,
+      skipped: result.skipped,
+      failed: result.failed,
+    };
+    try {
+      if (tagId !== null && result.imageIds.length > 0) {
+        await this.deps.dbService.boards.addImagesToBoard(result.imageIds, tagId);
+        complete = { ...complete, action, imported: result.imageIds.length, skipped: 0 };
+      }
+    } finally {
+      // If the board refuses them, the images are still in the gallery.
+      this.emitComplete(complete);
+    }
+  }
+
+  private async copyUnlessKnown(
+    source: string,
+    hash: string,
+    importFolder: string,
+  ): Promise<AddImageResult> {
+    const images = this.deps.dbService.images;
+    const existingId = images.findVisibleImageId(source, hash);
+    if (existingId !== null) return { imageId: existingId, skipped: true };
+
+    const target = await copyToFreePath(source, importFolder);
+    try {
+      return await images.addImage(target, {
+        invalidateCache: false,
+        // A plain copy drops the download and screenshot attributes the origin is read from.
+        provenance: { read: () => readFileEvidence(source) },
+      });
+    } catch (error) {
+      await fs.rm(target, { force: true });
+      throw error;
+    }
+  }
+
   private async importImages(
     jobId: string,
     action: ExternalImportAction,
     imagePaths: string[],
+    importOne: (filePath: string) => Promise<AddImageResult> = (filePath) =>
+      this.deps.dbService.images.addImage(filePath, { invalidateCache: false }),
   ): Promise<{ imageIds: number[]; imported: number; skipped: number; failed: number }> {
     let completed = 0;
     let imported = 0;
@@ -189,9 +269,7 @@ export class ExternalImportService {
 
     await runWithConcurrency(imagePaths, IMPORT_CONCURRENCY, async (filePath) => {
       try {
-        const result = await this.deps.dbService.images.addImage(filePath, {
-          invalidateCache: false,
-        });
+        const result = await importOne(filePath);
         imageIds.push(result.imageId);
         if (result.skipped) skipped += 1;
         else imported += 1;
@@ -312,6 +390,24 @@ async function collectImagePath(
 
   for (const entry of entries) {
     await collectImagePath(path.join(entryPath, entry.name), true, imagePaths);
+  }
+}
+
+// Keeps the dropped file's name, numbering it when the import folder already has one.
+async function copyToFreePath(source: string, folder: string): Promise<string> {
+  const extension = path.extname(source);
+  const stem = path.basename(source, extension);
+  for (let attempt = 1; ; attempt++) {
+    const target = path.join(
+      folder,
+      attempt === 1 ? `${stem}${extension}` : `${stem} ${attempt}${extension}`,
+    );
+    try {
+      await fs.copyFile(source, target, fs.constants.COPYFILE_EXCL);
+      return target;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+    }
   }
 }
 

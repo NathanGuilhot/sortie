@@ -156,6 +156,7 @@ export function ExternalImportBridge() {
         <BoardPickerModal
           title={`Add ${boardRequest.imageCount} images to board`}
           currentBoardIds={new Set()}
+          suggestForImageIds={boardRequest.imageIds}
           onAdd={(board) => void handleAddToBoard(board)}
           onRemove={() => undefined}
           onClose={handleClose}

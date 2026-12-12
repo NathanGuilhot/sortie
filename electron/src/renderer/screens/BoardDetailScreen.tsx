@@ -23,6 +23,7 @@ import { useImageDragOut } from '../components/useImageDragOut';
 import { BoardExportModal } from '../components/BoardExportModal';
 import { runOperation, type OperationHandle } from '../operations/runOperation';
 import { toast } from '../stores/toastStore';
+import { boardDropAttribute } from '../components/dropToSave';
 
 const DND_TYPE = 'board-image';
 
@@ -173,7 +174,7 @@ export function BoardDetailScreen() {
 
   return (
     <DndProvider backend={HTML5Backend}>
-      <main className="flex-1 overflow-hidden">
+      <main className="flex-1 overflow-hidden" {...boardDropAttribute(tagId)}>
         <div ref={scrollContainerRef} className="h-full overflow-y-auto pt-6 pb-16">
           <div className="flex items-center gap-3 mb-5 px-4">
             <button

@@ -49,7 +49,7 @@ export function createImageApi(): Pick<
       invoke('updateImageMetadata', { imageId, metadata }),
     getLinkPreview: (url: string) => invokeWithUrl('getLinkPreview', url),
     fetchLinkPreview: (url: string) => invokeWithUrl('fetchLinkPreview', url),
-    getSuggestions: (imageId: number) => invokeWithImageId('getSuggestions', imageId),
+    getSuggestions: (imageIds: number[]) => invoke('getSuggestions', { imageIds }),
     dismissSuggestion: (imageId: number, tagId: number) =>
       invoke('dismissSuggestion', { imageId, tagId }),
     recomputeEmbedding: (imageId: number) => invokeWithImageId('recomputeEmbedding', imageId),

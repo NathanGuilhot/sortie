@@ -15,4 +15,9 @@ export function registerExternalImportHandlers({ externalImportService }: MainIp
     externalImportService.dismissPendingBoardImport(jobId);
     return { success: true };
   });
+
+  handleInvoke('externalImportSaveDroppedFiles', async (_event, { paths, tagId }) => {
+    await externalImportService.saveDroppedImages(paths, tagId);
+    return { success: true };
+  });
 }

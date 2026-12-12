@@ -227,7 +227,8 @@ async function initializeServices() {
     console.warn('[ocr] models not found at', ocrModelsPath, '- run yarn fetch:ocr-models');
   }
 
-  dbService = new DatabaseService();
+  const db = new DatabaseService();
+  dbService = db;
   dbService.initialize(dbPath, clipCacheDir, ocrAvailable ? ocrModelsPath : undefined);
 
   watcherService = new WatcherService();
@@ -239,6 +240,8 @@ async function initializeServices() {
     watcherService,
     availabilityMonitor,
     getWindow: () => mainWindow,
+    ensureImportFolder: () => ensureImportFolder(db),
+    userDataPath: app.getPath('userData'),
   });
 
   await dbService.runStartupMaintenance();

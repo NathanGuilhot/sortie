@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Fuse from 'fuse.js';
-import { Board } from 'shared';
+import type { Board, TagSuggestion } from 'shared';
 import { useBoardStore } from '../stores/boardStore';
 import { BoardCover } from './BoardCover';
-import { XIcon, PlusIcon, CheckIcon } from './icons';
+import { BulbIcon, XIcon, PlusIcon, CheckIcon } from './icons';
 
 interface BoardPickerModalProps {
   title?: string;
   currentBoardIds: Set<number>;
+  /** Images being saved: boards that suit them are listed first. */
+  suggestForImageIds?: number[];
   onAdd: (board: Board) => void;
   onRemove: (board: Board) => void;
   onClose: () => void;
@@ -17,6 +19,7 @@ interface BoardPickerModalProps {
 export function BoardPickerModal({
   title = 'Add to board',
   currentBoardIds,
+  suggestForImageIds,
   onAdd,
   onRemove,
   onClose,
@@ -24,12 +27,30 @@ export function BoardPickerModal({
   const { boards, fetchBoards, createBoard } = useBoardStore();
   const [query, setQuery] = useState('');
   const [creating, setCreating] = useState(false);
+  const suggestForKey = suggestForImageIds?.join(',') ?? '';
+  // null while loading: the boards wait for it so cards don't shift under the cursor.
+  const [suggestions, setSuggestions] = useState<TagSuggestion[] | null>(suggestForKey ? null : []);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     void fetchBoards();
     inputRef.current?.focus();
   }, [fetchBoards]);
+
+  // Fetched once per set of images, so a suggested board stays in place after it is clicked.
+  useEffect(() => {
+    if (!suggestForKey) return;
+    let cancelled = false;
+    void window.sortieAPI
+      .getSuggestions(suggestForKey.split(',').map(Number))
+      .catch((): TagSuggestion[] => [])
+      .then((next) => {
+        if (!cancelled) setSuggestions(next);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [suggestForKey]);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -57,10 +78,15 @@ export function BoardPickerModal({
   }, [query, boards, fuse]);
 
   const trimmed = query.trim();
+  const suggestedBoards = trimmed
+    ? []
+    : (suggestions ?? []).flatMap((s) => boards.find((board) => board.id === s.tagId) ?? []);
+  const otherBoards = filtered.filter((board) => !suggestedBoards.includes(board));
   const exactMatch = trimmed
     ? boards.find((b) => b.name.toLowerCase() === trimmed.toLowerCase())
     : null;
   const canCreate = !!trimmed && !exactMatch;
+  const showBoards = !!trimmed || suggestions !== null;
 
   const handleCreate = async () => {
     if (!canCreate || creating) return;
@@ -88,6 +114,19 @@ export function BoardPickerModal({
       onAdd(board);
     }
   };
+
+  const grid = (list: Board[]) => (
+    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+      {list.map((board) => (
+        <BoardPickerCard
+          key={board.id}
+          board={board}
+          selected={currentBoardIds.has(board.id)}
+          onClick={() => handleCardClick(board)}
+        />
+      ))}
+    </div>
+  );
 
   return createPortal(
     <div
@@ -120,7 +159,7 @@ export function BoardPickerModal({
         </div>
 
         <div className="overflow-y-auto flex-1 px-5 py-4">
-          {filtered.length === 0 && !canCreate && (
+          {showBoards && filtered.length === 0 && !canCreate && (
             <div className="py-12 text-center text-sm text-gray-400">
               {boards.length === 0
                 ? 'No boards yet: type a name to create one.'
@@ -128,18 +167,22 @@ export function BoardPickerModal({
             </div>
           )}
 
-          {filtered.length > 0 && (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-              {filtered.map((board) => (
-                <BoardPickerCard
-                  key={board.id}
-                  board={board}
-                  selected={currentBoardIds.has(board.id)}
-                  onClick={() => handleCardClick(board)}
-                />
-              ))}
-            </div>
+          {suggestedBoards.length > 0 && (
+            <>
+              <label className="flex items-center gap-1.5 text-xs font-medium text-gray-500 mb-2.5">
+                <BulbIcon className="w-3.5 h-3.5" />
+                Suggested
+              </label>
+              {grid(suggestedBoards)}
+              {otherBoards.length > 0 && (
+                <label className="block text-xs font-medium text-gray-500 mt-6 mb-2.5">
+                  Other boards
+                </label>
+              )}
+            </>
           )}
+
+          {showBoards && otherBoards.length > 0 && grid(otherBoards)}
         </div>
 
         {canCreate && (

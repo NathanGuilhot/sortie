@@ -1,6 +1,17 @@
 import { DatabaseManager } from './db';
 import { LRUCache } from 'lru-cache';
-import { ImageSuggestion, Tag, DismissedSuggestion, TagSuggestion } from 'shared';
+import { ImageSuggestion, TagSuggestion } from 'shared';
+
+/**
+ * A board is suggested when its score is at least this and within
+ * BOARD_MATCH_MARGIN of the best board's score. Tuned for CLIP ViT-B/32 on a
+ * real library (leave-one-out): same recall and as few wrong boards as the old
+ * 10-nearest-images vote on full boards, about twice the recall on boards of
+ * 3 to 10 images, at the cost of more wrong boards on boards of 3.
+ */
+const BOARD_MATCH_MIN_SIMILARITY = 0.7;
+const BOARD_MATCH_MARGIN = 0.03;
+const MAX_BOARD_SUGGESTIONS = 5;
 
 export class SuggestionEngine {
   private db: DatabaseManager;
@@ -9,10 +20,6 @@ export class SuggestionEngine {
   constructor(db: DatabaseManager) {
     this.db = db;
     this.embeddingCache = new LRUCache({ max: 1000 });
-  }
-
-  async getVisibleEmbeddings(): Promise<Array<{ rowid: number; embedding: number[] }>> {
-    return this.db.vectors.getVisibleEmbeddings();
   }
 
   async getEmbedding(imageId: number): Promise<number[]> {
@@ -24,84 +31,48 @@ export class SuggestionEngine {
     return embedding;
   }
 
-  getImageTags(imageId: number): Tag[] {
-    const rows = this.db.tags.getImageTags(imageId);
-    return rows.map((row) => ({
-      id: row.id,
-      name: row.name,
-      category: row.category as Tag['category'],
-      color: row.color,
-      created_at: row.created_at,
-    }));
-  }
-
-  getDismissedSuggestions(imageId: number): DismissedSuggestion[] {
-    const rows = this.db.tags.getDismissedSuggestions(imageId);
-    return rows.map((row) => ({
-      image_id: row.image_id,
-      tag_id: row.tag_id,
-      dismissed_at: row.dismissed_at,
-    }));
-  }
-
   dismissSuggestion(imageId: number, tagId: number): void {
     this.db.tags.dismissSuggestion(imageId, tagId);
   }
 
-  getAllTags(): Tag[] {
-    const rows = this.db.tags.getAllTags();
-    return rows.map((row) => ({
-      id: row.id,
-      name: row.name,
-      category: row.category as Tag['category'],
-      color: row.color,
-      created_at: row.created_at,
-    }));
-  }
-
-  async generateSuggestionsForImage(imageId: number, topK: number = 10): Promise<TagSuggestion[]> {
-    const targetEmbedding = await this.getEmbedding(imageId);
-    if (targetEmbedding.length === 0) return [];
-
-    const allRows = await this.getVisibleEmbeddings();
-    const otherRows = allRows.filter((row) => row.rowid !== imageId);
-    if (otherRows.length === 0) return [];
-
-    const similarities: { imageId: number; similarity: number }[] = [];
-    for (const row of otherRows) {
-      const sim = this.cosineSimilarity(targetEmbedding, row.embedding);
-      similarities.push({ imageId: row.rowid, similarity: sim });
+  /**
+   * Boards to suggest for the given images, scored like the board page's
+   * "Suggested to add" row: cosine similarity to the board's average image,
+   * averaged over the given images. Leaves out a board when every given image
+   * is already in it or has dismissed it.
+   */
+  async suggestBoardsForImages(imageIds: number[]): Promise<TagSuggestion[]> {
+    const embeddings: number[][] = [];
+    for (const id of imageIds) {
+      const emb = await this.getEmbedding(id);
+      if (emb.length > 0) embeddings.push(emb);
     }
-    similarities.sort((a, b) => b.similarity - a.similarity);
-    const nearest = similarities.slice(0, topK);
+    if (embeddings.length === 0) return [];
 
-    const tagCounts = new Map<number, number>();
-    for (const { imageId: neighborId } of nearest) {
-      const tags = this.getImageTags(neighborId);
-      for (const tag of tags) {
-        tagCounts.set(tag.id, (tagCounts.get(tag.id) || 0) + 1);
-      }
-    }
+    const settledByImage = imageIds.map(
+      (id) =>
+        new Set([
+          ...this.db.tags.getImageTags(id).map((tag) => tag.id),
+          ...this.db.tags.getDismissedSuggestions(id).map((row) => row.tag_id),
+        ]),
+    );
 
-    const imageTags = this.getImageTags(imageId).map((t) => t.id);
-    const dismissed = this.getDismissedSuggestions(imageId).map((d) => d.tag_id);
-    const allTags = this.getAllTags();
     const candidates: TagSuggestion[] = [];
-    for (const [tagId, count] of tagCounts) {
-      if (!imageTags.includes(tagId) && !dismissed.includes(tagId)) {
-        const tag = allTags.find((t) => t.id === tagId);
-        if (tag) {
-          candidates.push({
-            tagId,
-            tagName: tag.name,
-            confidence: count / nearest.length,
-            source: 'similarity',
-          });
-        }
-      }
+    for (const board of this.db.boards.listBoards()) {
+      if (settledByImage.every((settled) => settled.has(board.id))) continue;
+      const centroid = await this.getCentroid(this.db.tags.getBoardImageIds(board.id));
+      if (!centroid) continue;
+      let total = 0;
+      for (const emb of embeddings) total += this.cosineSimilarity(emb, centroid);
+      const confidence = total / embeddings.length;
+      if (confidence < BOARD_MATCH_MIN_SIMILARITY) continue;
+      candidates.push({ tagId: board.id, tagName: board.name, confidence, source: 'similarity' });
     }
     candidates.sort((a, b) => b.confidence - a.confidence);
-    return candidates.slice(0, 5);
+    const best = candidates[0]?.confidence ?? 0;
+    return candidates
+      .filter((candidate) => candidate.confidence >= best - BOARD_MATCH_MARGIN)
+      .slice(0, MAX_BOARD_SUGGESTIONS);
   }
 
   async generateImageSuggestionsForBoard(
@@ -110,21 +81,8 @@ export class SuggestionEngine {
     excludeIds: number[] = [],
   ): Promise<ImageSuggestion[]> {
     const boardImageIds = this.db.tags.getBoardImageIds(tagId);
-    if (boardImageIds.length === 0) return [];
-
-    const boardEmbeddings: number[][] = [];
-    for (const id of boardImageIds) {
-      const emb = await this.getEmbedding(id);
-      if (emb.length > 0) boardEmbeddings.push(emb);
-    }
-    if (boardEmbeddings.length === 0) return [];
-
-    const dim = boardEmbeddings[0].length;
-    const centroid = new Array<number>(dim).fill(0);
-    for (const emb of boardEmbeddings) {
-      for (let d = 0; d < dim; d++) centroid[d] += emb[d];
-    }
-    for (let d = 0; d < dim; d++) centroid[d] /= boardEmbeddings.length;
+    const centroid = await this.getCentroid(boardImageIds);
+    if (!centroid) return [];
 
     const skipSet = new Set([
       ...boardImageIds,
@@ -132,7 +90,7 @@ export class SuggestionEngine {
       ...excludeIds,
     ]);
 
-    const allRows = await this.getVisibleEmbeddings();
+    const allRows = this.db.vectors.getVisibleEmbeddings();
     const scored: ImageSuggestion[] = [];
     for (const row of allRows) {
       if (skipSet.has(row.rowid)) continue;
@@ -141,6 +99,24 @@ export class SuggestionEngine {
     }
     scored.sort((a, b) => b.confidence - a.confidence);
     return scored.slice(0, topK);
+  }
+
+  /** Average embedding of the given images, or null if none has one. */
+  private async getCentroid(imageIds: number[]): Promise<number[] | null> {
+    const boardEmbeddings: number[][] = [];
+    for (const id of imageIds) {
+      const emb = await this.getEmbedding(id);
+      if (emb.length > 0) boardEmbeddings.push(emb);
+    }
+    if (boardEmbeddings.length === 0) return null;
+
+    const dim = boardEmbeddings[0].length;
+    const centroid = new Array<number>(dim).fill(0);
+    for (const emb of boardEmbeddings) {
+      for (let d = 0; d < dim; d++) centroid[d] += emb[d];
+    }
+    for (let d = 0; d < dim; d++) centroid[d] /= boardEmbeddings.length;
+    return centroid;
   }
 
   private cosineSimilarity(a: number[], b: number[]): number {

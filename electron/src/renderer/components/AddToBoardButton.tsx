@@ -67,6 +67,7 @@ export function AddToBoardButton({ imageId, imageTags }: AddToBoardButtonProps) 
       {open && (
         <BoardPickerModal
           currentBoardIds={currentBoardIds}
+          suggestForImageIds={[imageId]}
           onAdd={handleAdd}
           onRemove={handleRemove}
           onClose={() => setOpen(false)}

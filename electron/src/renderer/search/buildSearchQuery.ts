@@ -11,6 +11,7 @@ export interface SearchQueryInputs {
   dateRange: { start: Date | null; end: Date | null };
   originFilter: OriginFilter;
   imageBytes: Uint8Array | null;
+  recentlyAdded?: boolean;
 }
 
 export function buildSearchQuery(inputs: SearchQueryInputs): Query {
@@ -27,5 +28,6 @@ export function buildSearchQuery(inputs: SearchQueryInputs): Query {
   const start = inputs.dateRange.start?.toISOString() ?? null;
   const end = inputs.dateRange.end?.toISOString() ?? null;
   if (start || end) query.dateRange = { start, end };
+  if (inputs.recentlyAdded) query.recentlyAdded = true;
   return query;
 }

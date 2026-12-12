@@ -601,3 +601,86 @@ describe('DatabaseSearchService color filter', () => {
     }
   });
 });
+
+describe('DatabaseSearchService recently added sort', () => {
+  function seedAddedAt(t: TestDb, filePath: string, createdAt: string, hidden = false) {
+    const id = seedImage(t, filePath, { hidden });
+    t.raw.prepare('UPDATE images SET created_at = ? WHERE id = ?').run(createdAt, id);
+    return id;
+  }
+
+  it('lists newest additions first, ties by newest id, without hidden images', async () => {
+    const t = createTestDb();
+    try {
+      const oldest = seedAddedAt(t, '/lib/a.jpg', '2026-08-09 12:00:00');
+      const newest = seedAddedAt(t, '/lib/b.jpg', '2026-12-05 07:04:34');
+      const middle = seedAddedAt(t, '/lib/c.jpg', '2026-12-02 10:00:00');
+      const sameSecond = seedAddedAt(t, '/lib/d.jpg', '2026-12-05 07:04:34');
+      seedAddedAt(t, '/lib/e.jpg', '2026-12-06 00:00:00', true);
+
+      expect(await searchIds(t)({ recentlyAdded: true })).toEqual([
+        sameSecond,
+        newest,
+        middle,
+        oldest,
+      ]);
+    } finally {
+      t.close();
+    }
+  });
+
+  it('pages newest first and reports the whole set as the total', async () => {
+    const t = createTestDb();
+    try {
+      const ids = ['01', '05', '03', '04', '02'].map((day) =>
+        seedAddedAt(t, `/lib/${day}.jpg`, `2026-12-${day} 00:00:00`),
+      );
+      const [day1, day5, day3, day4, day2] = ids;
+      const service = new DatabaseSearchService({
+        requireDb: () => t.manager,
+        getEmbedder: () => {
+          throw new Error('embedder should not be used');
+        },
+        getOrBuildShuffledIds: (_cacheKey, loadIds) => loadIds(),
+        fetchImagesByIdsInOrder: (pageIds) => pageIds.map((id) => image(id)) as SearchResult[],
+      });
+
+      const first = await service.queryImages({ recentlyAdded: true, limit: 2, offset: 0 });
+      const second = await service.queryImages({ recentlyAdded: true, limit: 2, offset: 2 });
+      const last = await service.queryImages({ recentlyAdded: true, limit: 2, offset: 4 });
+
+      expect(first.images.map((result) => result.id)).toEqual([day5, day4]);
+      expect(second.images.map((result) => result.id)).toEqual([day3, day2]);
+      expect(last.images.map((result) => result.id)).toEqual([day1]);
+      expect([first.total, second.total, last.total]).toEqual([5, 5, 5]);
+    } finally {
+      t.close();
+    }
+  });
+
+  it('keeps the other filters and orders color matches by recency', async () => {
+    const t = createTestDb();
+    try {
+      const folderId = seedFolder(t, '/lib');
+      const oldRed = seedAddedAt(t, '/lib/old-red.jpg', '2026-01-01 00:00:00');
+      const newRed = seedAddedAt(t, '/lib/new-red.jpg', '2026-06-01 00:00:00');
+      const newBlue = seedAddedAt(t, '/lib/new-blue.jpg', '2026-07-01 00:00:00');
+      const outside = seedAddedAt(t, '/other/red.jpg', '2026-12-01 00:00:00');
+      paint(t, oldRed, RED);
+      paint(t, newRed, '#f00000');
+      paint(t, newBlue, BLUE);
+      paint(t, outside, RED);
+      const search = searchIds(t);
+
+      expect(await search({ recentlyAdded: true, folderId })).toEqual([newBlue, newRed, oldRed]);
+      // Closest color first without the sort: the exact red leads.
+      expect(await search({ palette: [RED], folderId })).toEqual([oldRed, newRed]);
+      expect(await search({ recentlyAdded: true, palette: [RED], folderId })).toEqual([
+        newRed,
+        oldRed,
+      ]);
+    } finally {
+      t.close();
+    }
+  });
+});

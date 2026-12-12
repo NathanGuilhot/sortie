@@ -18,6 +18,10 @@ describe('buildSearchQuery', () => {
     const imageBytes = new Uint8Array([1]);
     expect(buildSearchQuery({ ...base, searchQuery: 'cats', imageBytes })).toEqual({ imageBytes });
   });
+  it('sends the recently added sort and leaves the shuffled default out', () => {
+    expect(buildSearchQuery({ ...base, recentlyAdded: true })).toEqual({ recentlyAdded: true });
+    expect(buildSearchQuery({ ...base, recentlyAdded: false })).toEqual({});
+  });
   it('serializes date filters', () => {
     expect(
       buildSearchQuery({

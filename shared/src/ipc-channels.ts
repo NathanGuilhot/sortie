@@ -61,6 +61,7 @@ export const IPC_CHANNELS = {
     getPendingBoardImport: 'external-import:get-pending-board-import',
     addPendingImagesToBoard: 'external-import:add-pending-images-to-board',
     dismissPendingBoardImport: 'external-import:dismiss-pending-board-import',
+    saveDroppedFiles: 'external-import:save-dropped-files',
   },
   settings: {
     get: 'settings:get',

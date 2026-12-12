@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Board } from 'shared';
 import { useBoardStore } from '../stores/boardStore';
 import { BoardCover } from '../components/BoardCover';
+import { boardDropAttribute, useDropToSaveStore } from '../components/dropToSave';
 import { PlusIcon, FolderOpenIcon, DotsIcon } from '../components/icons';
 
 export function BoardsIndexScreen() {
@@ -177,11 +178,14 @@ function BoardTile({
   onRenameCancel,
   onDelete,
 }: BoardTileProps) {
+  const dropTarget = useDropToSaveStore((s) => s.active && s.boardId === board.id);
   return (
-    <div className="group relative">
+    <div className="group relative" {...boardDropAttribute(board.id)}>
       <button
         onClick={onOpen}
-        className="block w-full aspect-[4/5] rounded-2xl overflow-hidden bg-gray-100 relative focus:outline-none focus:ring-2 focus:ring-ink/40"
+        className={`block w-full aspect-[4/5] rounded-2xl overflow-hidden bg-gray-100 relative focus:outline-none focus:ring-2 focus:ring-ink/40 ${
+          dropTarget ? 'outline-dashed outline-2 outline-offset-2 outline-ink' : ''
+        }`}
       >
         <BoardCover board={board} thumbWidth={600} />
         <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />

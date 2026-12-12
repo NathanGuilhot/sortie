@@ -4,6 +4,8 @@ import { version } from '../../../../package.json';
 import { AboutModal } from '../components/AboutModal';
 import { SettingsModal } from '../components/SettingsModal';
 import { UpdateNotice } from '../components/UpdateNotice';
+import { DropToSaveOverlay } from '../components/DropToSaveOverlay';
+import { dropToSaveHandlers } from '../components/dropToSave';
 import { Logo } from '../components/Logo';
 import {
   PhotoIcon,
@@ -88,7 +90,7 @@ export function AppLayout() {
   }, [navigate, location.pathname, showSettings]);
 
   return (
-    <div className="h-screen bg-cream flex overflow-hidden">
+    <div className="h-screen bg-cream flex overflow-hidden" {...dropToSaveHandlers}>
       <div className="w-16 h-screen fixed left-0 top-0 bg-ink text-white flex flex-col z-30">
         <div className="p-3 border-b border-white/10 flex items-center justify-center">
           <button
@@ -170,6 +172,7 @@ export function AppLayout() {
         {showAbout && <AboutModal onClose={() => setShowAbout(false)} />}
         {showSettings && <SettingsModal onClose={() => setShowSettings(false)} />}
         <UpdateNotice hidden={showSettings} />
+        <DropToSaveOverlay />
       </div>
     </div>
   );

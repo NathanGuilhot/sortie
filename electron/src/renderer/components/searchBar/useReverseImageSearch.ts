@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState, type ClipboardEvent, type DragEvent } from 'react';
 import { toast } from '../../stores/toastStore';
 import { showIpcError } from '../../ipc';
+import { hasFiles } from '../dropToSave';
 
 interface ActiveImageQueryInput {
   bytes: Uint8Array;
@@ -21,10 +22,6 @@ interface ReverseImageSearchState {
   handleDragLeave: (event: DragEvent) => void;
   handleDrop: (event: DragEvent) => void;
   handlePaste: (event: ClipboardEvent<HTMLInputElement>) => void;
-}
-
-function hasFiles(types: readonly string[]): boolean {
-  return types.includes('Files');
 }
 
 export function useReverseImageSearch({
@@ -68,20 +65,20 @@ export function useReverseImageSearch({
   );
 
   const handleDragEnter = useCallback((event: DragEvent) => {
-    if (!hasFiles(Array.from(event.dataTransfer.types))) return;
+    if (!hasFiles(event)) return;
     event.preventDefault();
     dragCounterRef.current += 1;
     setIsDragActive(true);
   }, []);
 
   const handleDragOver = useCallback((event: DragEvent) => {
-    if (!hasFiles(Array.from(event.dataTransfer.types))) return;
+    if (!hasFiles(event)) return;
     event.preventDefault();
     event.dataTransfer.dropEffect = 'copy';
   }, []);
 
   const handleDragLeave = useCallback((event: DragEvent) => {
-    if (!hasFiles(Array.from(event.dataTransfer.types))) return;
+    if (!hasFiles(event)) return;
     dragCounterRef.current = Math.max(0, dragCounterRef.current - 1);
     if (dragCounterRef.current === 0) {
       setIsDragActive(false);

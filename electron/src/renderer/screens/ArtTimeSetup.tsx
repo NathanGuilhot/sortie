@@ -5,6 +5,7 @@ import { PaletteSearchPicker } from '../components/PaletteSearchPicker';
 import { PrimaryButton, StatHeader } from '../components/screen';
 import { RefreshIcon, SearchIcon, XIcon } from '../components/icons';
 import { useReverseImageSearch } from '../components/searchBar/useReverseImageSearch';
+import { IMAGE_SEARCH_DROP_ATTRIBUTE } from '../components/dropToSave';
 import { useEmbedderStore } from '../stores/embedderStore';
 import { buildSortieThumbUrl } from '../components/sortieImageUrl';
 import {
@@ -140,6 +141,7 @@ function KeywordInput({ selection: s }: { selection: ArtTimeSelection }) {
   return (
     <div
       className="relative"
+      {...IMAGE_SEARCH_DROP_ATTRIBUTE}
       onDragEnter={handleDragEnter}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}

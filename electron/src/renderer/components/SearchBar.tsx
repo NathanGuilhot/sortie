@@ -3,6 +3,7 @@ import { type EmbedderStatus } from 'shared';
 import { SearchIcon, XIcon, FilterIcon } from './icons';
 import { SearchBarAdvancedFilters } from './searchBar/SearchBarAdvancedFilters';
 import { useGallerySearchBar } from './searchBar/useGallerySearchBar';
+import { IMAGE_SEARCH_DROP_ATTRIBUTE } from './dropToSave';
 
 interface SearchBarProps {
   inputRef?: MutableRefObject<HTMLInputElement | null>;
@@ -41,6 +42,7 @@ export function SearchBar({ inputRef }: SearchBarProps) {
     <div
       ref={containerRef}
       className="fixed top-4 left-1/2 -translate-x-1/2 ml-8 z-20 w-full max-w-xl px-4"
+      {...IMAGE_SEARCH_DROP_ATTRIBUTE}
       onDragEnter={handleDragEnter}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}

@@ -35,7 +35,7 @@ export interface ImageApi {
   ) => Promise<{ success: boolean }>;
   getLinkPreview: (url: string) => Promise<LinkPreview | null>;
   fetchLinkPreview: (url: string) => Promise<LinkPreview>;
-  getSuggestions: (imageId: number) => Promise<TagSuggestion[]>;
+  getSuggestions: (imageIds: number[]) => Promise<TagSuggestion[]>;
   dismissSuggestion: (imageId: number, tagId: number) => Promise<{ success: boolean }>;
   recomputeEmbedding: (imageId: number) => Promise<{ success: boolean }>;
   recomputePalette: (imageId: number) => Promise<{ success: boolean }>;
@@ -91,7 +91,7 @@ export interface ImageInvokeArgsByKey {
   updateImageMetadata: { imageId: number; metadata: SortieImageMetadataUpdate };
   getLinkPreview: { url: string };
   fetchLinkPreview: { url: string };
-  getSuggestions: { imageId: number };
+  getSuggestions: { imageIds: number[] };
   dismissSuggestion: { imageId: number; tagId: number };
   recomputeEmbedding: { imageId: number };
   recomputePalette: { imageId: number };

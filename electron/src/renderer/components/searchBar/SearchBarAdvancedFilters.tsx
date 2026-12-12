@@ -1,5 +1,6 @@
-import { OriginKind } from 'shared';
+import { hasSearchText, parseSearchText, type OriginKind } from 'shared';
 import { ORIGIN_KIND_LABELS } from '../originLabels';
+import { useImageStore } from '../../stores/imageStore';
 import { useUIStore, type OriginFilter } from '../../stores/uiStore';
 import { TagInput } from '../TagInput';
 import { PaletteSearchPicker } from '../PaletteSearchPicker';
@@ -24,10 +25,13 @@ export function SearchBarAdvancedFilters({ showDivider }: { showDivider: boolean
     folderFilter,
     originFilter,
     paletteFilters,
+    recentlyAdded,
+    searchQuery,
     setDateRange,
     setFolderFilter,
     setOriginFilter,
     setPaletteFilters,
+    setRecentlyAdded,
     setShowFavoritesOnly,
     setShowHidden,
     setTagFilters,
@@ -36,6 +40,9 @@ export function SearchBarAdvancedFilters({ showDivider }: { showDivider: boolean
     tagFilters,
   } = useUIStore();
   const { folders, origins } = useSearchFilterData();
+  const hasImageQuery = useImageStore((state) => state.activeImageQuery !== null);
+  // Text and image searches rank by relevance, so the sort has no effect there.
+  const sortIgnored = hasImageQuery || hasSearchText(parseSearchText(searchQuery));
   function handleDateChange(field: 'start' | 'end', value: string): void {
     const nextDate = value ? new Date(value) : null;
     setDateRange({
@@ -136,6 +143,17 @@ export function SearchBarAdvancedFilters({ showDivider }: { showDivider: boolean
             onChange={(event) => setShowHidden(event.target.checked)}
           />
           <span className="text-xs text-gray-600">Hidden images</span>
+        </label>
+        <label
+          className={`flex items-center gap-1.5 cursor-pointer ${sortIgnored ? 'opacity-50' : ''}`}
+        >
+          <input
+            type="checkbox"
+            className="h-3.5 w-3.5 text-ink rounded border-gray-300"
+            checked={recentlyAdded}
+            onChange={(event) => setRecentlyAdded(event.target.checked)}
+          />
+          <span className="text-xs text-gray-600">Recently added first</span>
         </label>
       </div>
     </div>

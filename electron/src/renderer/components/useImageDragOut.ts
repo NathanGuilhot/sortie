@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, type DragEvent, type MouseEvent } from 'react';
 import { Image } from 'shared';
+import { markImageDragOut } from './dropToSave';
 
 export interface ImageDragOutProps {
   draggable: boolean;
@@ -33,6 +34,7 @@ export function useImageDragOut(image: Image): ImageDragOut {
       event.preventDefault();
       if (image.missing) return;
       draggedRef.current = true;
+      markImageDragOut();
       void window.sortieAPI.startImageDrag(filePath).catch(() => {});
     },
     [filePath, image.missing],

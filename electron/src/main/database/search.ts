@@ -44,11 +44,14 @@ export class DatabaseSearchService {
     const hasBytes = !!query.imageBytes && query.imageBytes.byteLength > 0;
     const hasPalette = !!query.palette && query.palette.length > 0;
     const hasSearch = hasBytes || hasSearchText(text);
+    const recentlyAdded = !!query.recentlyAdded;
+
     let setIds = this.buildSetFilterIds(query);
 
     if (hasPalette) {
-      const colorMatches = this.paletteMatches(query.palette!, setIds);
+      let colorMatches = this.paletteMatches(query.palette!, setIds);
       if (!hasSearch) {
+        if (recentlyAdded) colorMatches = this.inRecentlyAddedOrder(colorMatches, query);
         return {
           images: this.hydrateScoredResults(colorMatches.slice(offset, offset + limit)),
           total: colorMatches.length,
@@ -71,8 +74,10 @@ export class DatabaseSearchService {
       return { images: results, total: results.length };
     }
 
-    const ids =
-      setIds ?? this.deps.getOrBuildShuffledIds('default', () => db.images.getVisibleImageIds());
+    const ids = recentlyAdded
+      ? db.images.getFilteredImageIds(query, 'recentlyAdded')
+      : (setIds ??
+        this.deps.getOrBuildShuffledIds('default', () => db.images.getVisibleImageIds()));
     return {
       images: this.deps.fetchImagesByIdsInOrder(
         ids.slice(offset, offset + limit),
@@ -88,6 +93,17 @@ export class DatabaseSearchService {
     return this.deps.getOrBuildShuffledIds(cacheKey, () =>
       this.deps.requireDb().images.getFilteredImageIds(query),
     );
+  }
+
+  private inRecentlyAddedOrder(matches: ScoredMatch[], query: Query): ScoredMatch[] {
+    const rank = new Map(
+      this.deps
+        .requireDb()
+        .images.getFilteredImageIds(query, 'recentlyAdded')
+        .map((id, index) => [id, index]),
+    );
+    // Color matches already come from the same filtered set.
+    return matches.sort((a, b) => rank.get(a.imageId)! - rank.get(b.imageId)!);
   }
 
   private hasSetFilter(query: Query): boolean {

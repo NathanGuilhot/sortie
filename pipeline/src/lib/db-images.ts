@@ -14,6 +14,13 @@ import { visibleImageSql } from './db-visibility';
 import type { ExifData } from './exif';
 import type { DatabaseTagRepository } from './db-tags';
 
+// `path.resolve` owns native paths; use win32 normalization as well so
+// cross-platform callers and stored Windows libraries keep the shared
+// separator-insensitive comparison contract.
+function normalizeLookupPath(filePath: string): string {
+  return path.win32.isAbsolute(filePath) ? path.win32.normalize(filePath) : path.resolve(filePath);
+}
+
 interface ImageDbRow extends Omit<Image, 'embedded' | 'palette' | 'tags'> {
   palette_json: string | null;
   embedded: number;
@@ -39,6 +46,9 @@ export interface ImageScanState {
 }
 
 type OriginColumn = 'origin_kind' | 'origin_domain' | 'origin_at' | 'website_link';
+
+// created_at is set once, when Sortie first adds the file.
+const RECENTLY_ADDED_ORDER = 'i.created_at DESC, i.id DESC';
 
 export interface ImageSetFilter {
   includeHidden?: boolean;
@@ -225,7 +235,7 @@ export class DatabaseImageRepository {
     return rows.map((row) => row.id);
   }
 
-  getFilteredImageIds(filter: ImageSetFilter): number[] {
+  getFilteredImageIds(filter: ImageSetFilter, order?: 'recentlyAdded'): number[] {
     const where: string[] = [
       filter.includeHidden ? 'i.missing = 0 AND i.trashed = 0' : visibleImageSql('i'),
     ];
@@ -269,8 +279,9 @@ export class DatabaseImageRepository {
       params.push(filter.dateRange.end);
     }
 
+    const orderBy = order === 'recentlyAdded' ? ` ORDER BY ${RECENTLY_ADDED_ORDER}` : '';
     const rows = this.db
-      .prepare(`SELECT i.id FROM images i WHERE ${where.join(' AND ')}`)
+      .prepare(`SELECT i.id FROM images i WHERE ${where.join(' AND ')}${orderBy}`)
       .all(...params) as Array<{ id: number }>;
     return rows.map((row) => row.id);
   }
@@ -341,15 +352,24 @@ export class DatabaseImageRepository {
   }
 
   getImageIdByPath(filePath: string): number | null {
-    // `path.resolve` owns native paths; use win32 normalization as well so
-    // cross-platform callers and stored Windows libraries keep the shared
-    // separator-insensitive comparison contract.
-    const normalizedPath = path.win32.isAbsolute(filePath)
-      ? path.win32.normalize(filePath)
-      : path.resolve(filePath);
     const row = this.db
       .prepare(`SELECT id FROM images WHERE ${sqlPath('file_path')} = ${sqlPath('?')}`)
-      .get(normalizedPath) as { id: number } | undefined;
+      .get(normalizeLookupPath(filePath)) as { id: number } | undefined;
+    return row?.id ?? null;
+  }
+
+  /** A gallery image stored at `filePath`, else one with the same bytes. */
+  findVisibleImageId(filePath: string, fileHash: string): number | null {
+    const normalizedPath = normalizeLookupPath(filePath);
+    const row = this.db
+      .prepare(
+        `SELECT id FROM images
+         WHERE ${visibleImageSql()}
+           AND (${sqlPath('file_path')} = ${sqlPath('?')} OR file_hash = ?)
+         ORDER BY ${sqlPath('file_path')} = ${sqlPath('?')} DESC
+         LIMIT 1`,
+      )
+      .get(normalizedPath, fileHash, normalizedPath) as { id: number } | undefined;
     return row?.id ?? null;
   }
 

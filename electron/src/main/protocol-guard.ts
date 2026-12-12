@@ -1,6 +1,6 @@
 import path from 'path';
 
-function isPathInside(root: string, target: string): boolean {
+export function isPathInside(root: string, target: string): boolean {
   const relative = path.relative(path.resolve(root), target);
   return relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative);
 }

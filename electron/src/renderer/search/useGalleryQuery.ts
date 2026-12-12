@@ -13,6 +13,7 @@ export function useGalleryQuery(scrollContainerRef: RefObject<HTMLDivElement | n
   const folderFilter = useUIStore((s) => s.folderFilter);
   const paletteFilters = useUIStore((s) => s.paletteFilters);
   const originFilter = useUIStore((s) => s.originFilter);
+  const recentlyAdded = useUIStore((s) => s.recentlyAdded);
   const originDataRevision = useUIStore((s) => s.originDataRevision);
   const activeImageQuery = useImageStore((s) => s.activeImageQuery);
   const runQuery = useImageStore((s) => s.runQuery);
@@ -28,6 +29,7 @@ export function useGalleryQuery(scrollContainerRef: RefObject<HTMLDivElement | n
       paletteFilters,
       originFilter,
       imageBytes: activeImageQuery?.bytes ?? null,
+      recentlyAdded,
     });
   }, [
     searchQuery,
@@ -38,6 +40,7 @@ export function useGalleryQuery(scrollContainerRef: RefObject<HTMLDivElement | n
     folderFilter,
     paletteFilters,
     originFilter,
+    recentlyAdded,
     originDataRevision,
     activeImageQuery,
   ]);

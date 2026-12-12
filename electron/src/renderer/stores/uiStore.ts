@@ -12,6 +12,7 @@ interface UIStore {
   folderFilter: number | null;
   paletteFilters: string[];
   originFilter: OriginFilter;
+  recentlyAdded: boolean;
   originDataRevision: number;
   /** Footer text set by the current screen, in place of the route's default copy. */
   footerStatus: string | null;
@@ -23,6 +24,7 @@ interface UIStore {
   setFolderFilter: (folderId: number | null) => void;
   setPaletteFilters: (colors: string[]) => void;
   setOriginFilter: (origin: OriginFilter) => void;
+  setRecentlyAdded: (recentlyAdded: boolean) => void;
   incrementOriginDataRevision: () => void;
   setFooterStatus: (status: string | null) => void;
   clearFilters: () => void;
@@ -37,6 +39,7 @@ export const useUIStore = create<UIStore>()((set) => ({
   folderFilter: null,
   paletteFilters: [],
   originFilter: null,
+  recentlyAdded: false,
   originDataRevision: 0,
   footerStatus: null,
   setSearchQuery: (query) => set({ searchQuery: query }),
@@ -47,6 +50,7 @@ export const useUIStore = create<UIStore>()((set) => ({
   setFolderFilter: (folderId) => set({ folderFilter: folderId }),
   setPaletteFilters: (colors) => set({ paletteFilters: colors }),
   setOriginFilter: (origin) => set({ originFilter: origin }),
+  setRecentlyAdded: (recentlyAdded) => set({ recentlyAdded }),
   incrementOriginDataRevision: () =>
     set((state) => ({ originDataRevision: state.originDataRevision + 1 })),
   setFooterStatus: (status) => set({ footerStatus: status }),
@@ -60,5 +64,6 @@ export const useUIStore = create<UIStore>()((set) => ({
       folderFilter: null,
       paletteFilters: [],
       originFilter: null,
+      recentlyAdded: false,
     }),
 }));

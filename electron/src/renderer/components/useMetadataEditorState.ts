@@ -65,7 +65,7 @@ export function useMetadataEditorState({ image }: UseMetadataEditorStateArgs) {
     }
 
     let cancelled = false;
-    void window.sortieAPI.getSuggestions(image.id).then((nextSuggestions) => {
+    void window.sortieAPI.getSuggestions([image.id]).then((nextSuggestions) => {
       if (cancelled) return;
       setSuggestions(nextSuggestions);
     });

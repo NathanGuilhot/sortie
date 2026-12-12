@@ -64,8 +64,8 @@ export class DatabaseImagesService {
     return this.deps.requireDb().images.getImagesByIds(ids);
   }
 
-  async getSuggestions(imageId: number): Promise<TagSuggestion[]> {
-    return this.deps.getSuggestionEngine().generateSuggestionsForImage(imageId);
+  async getSuggestions(imageIds: number[]): Promise<TagSuggestion[]> {
+    return this.deps.getSuggestionEngine().suggestBoardsForImages(imageIds);
   }
 
   async dismissSuggestion(imageId: number, tagId: number): Promise<void> {
@@ -91,6 +91,10 @@ export class DatabaseImagesService {
 
   getImageIdByPath(filePath: string): number | null {
     return this.deps.requireDb().images.getImageIdByPath(filePath);
+  }
+
+  findVisibleImageId(filePath: string, fileHash: string): number | null {
+    return this.deps.requireDb().images.findVisibleImageId(filePath, fileHash);
   }
 
   isKnownImagePath(filePath: string): boolean {

@@ -45,12 +45,6 @@ export interface FolderStats {
   totalSize: number;
 }
 
-export interface DismissedSuggestion {
-  image_id: number;
-  tag_id: number;
-  dismissed_at: string;
-}
-
 export interface ImageSuggestion {
   imageId: number;
   confidence: number;
@@ -99,7 +93,9 @@ export interface DuplicateScanProgress {
 // are AND-composed. Only one of `text` / `imageBytes` may be set; they
 // both drive CLIP embedding search and conflict. When any scored dimension
 // (text / imageBytes / palette) is present, results are ranked by distance;
-// otherwise they're returned in the current shuffled order.
+// otherwise they're returned in the current shuffled order. `recentlyAdded`
+// lists newest additions first instead, also over color matches; text and
+// image searches stay ranked by distance.
 export interface Query {
   text?: string;
   imageBytes?: Uint8Array;
@@ -110,6 +106,7 @@ export interface Query {
   includeHidden?: boolean;
   origin?: { kind?: OriginKind; domain?: string };
   dateRange?: { start: string | null; end: string | null };
+  recentlyAdded?: boolean;
   limit?: number;
   offset?: number;
 }
