@@ -39,9 +39,7 @@ export function AboutModal({ onClose }: AboutModalProps) {
           <Logo className="w-20 h-20 mb-4" />
           <h1 className="text-2xl font-semibold text-gray-900">Sortie</h1>
           <p className="text-sm text-gray-500 mt-1">Version {version || '…'}</p>
-          <p className="text-sm text-gray-600 mt-4 leading-relaxed">
-            Your local-first pinboard.
-          </p>
+          <p className="text-sm text-gray-600 mt-4 leading-relaxed">Your local-first pinboard.</p>
         </div>
 
         <div className="px-8 py-4 border-t border-gray-100 space-y-2 text-sm">
