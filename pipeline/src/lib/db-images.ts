@@ -7,7 +7,6 @@ import {
   type OriginKind,
   type PaletteColor,
   parseOptionalJson,
-  type BoardRecord,
 } from 'shared';
 import { sqlPath } from './db-path-sql';
 import { visibleImageSql } from './db-visibility';
@@ -317,7 +316,7 @@ export class DatabaseImageRepository {
         ...rest,
         embedded: !!embedded,
         palette: parseOptionalJson<PaletteColor[]>(paletteJson),
-        boards: this.boards.getImageBoards(id) as BoardRecord[],
+        boards: this.boards.getImageBoards(id),
       });
     }
 
@@ -339,7 +338,7 @@ export class DatabaseImageRepository {
       ...rest,
       embedded: !!embedded,
       palette: parseOptionalJson<PaletteColor[]>(paletteJson),
-      boards: this.boards.getImageBoards(imageId) as BoardRecord[],
+      boards: this.boards.getImageBoards(imageId),
     };
   }
 

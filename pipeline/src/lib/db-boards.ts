@@ -1,13 +1,6 @@
 import type Database from 'better-sqlite3';
-import { DEFAULT_BOARD_COLOR, type Board } from 'shared';
+import { DEFAULT_BOARD_COLOR, type Board, type BoardRecord } from 'shared';
 import { visibleImageSql } from './db-visibility';
-
-export interface BoardRecordRow {
-  id: number;
-  name: string;
-  color: string;
-  created_at: string;
-}
 
 export interface DismissedDbRow {
   image_id: number;
@@ -115,14 +108,14 @@ export class DatabaseBoardRepository {
     };
   }
 
-  getImageBoards(imageId: number): BoardRecordRow[] {
+  getImageBoards(imageId: number): BoardRecord[] {
     return this.db
       .prepare(
         `SELECT t.id, t.name, t.color, t.created_at FROM tags t
          JOIN image_tags it ON t.id = it.tag_id
          WHERE it.image_id = ?`,
       )
-      .all(imageId) as BoardRecordRow[];
+      .all(imageId) as BoardRecord[];
   }
 
   getDismissedSuggestions(imageId: number): DismissedDbRow[] {

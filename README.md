@@ -6,7 +6,7 @@
 
 Sortie is a private image gallery with zero compromise on cool features. 
 
-Point it to your photos folder and it builds a gallery you can search, filters, and organise into boards/tags.
+Point it to your photos folder and it builds a gallery you can search, filters, and organise into boards.
 Everything stays on your machine.
 
 Available for Windows, macOS and Linux.

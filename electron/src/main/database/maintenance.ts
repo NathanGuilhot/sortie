@@ -93,22 +93,11 @@ export class DatabaseMaintenanceService {
     this.deps.invalidateImageCache();
   }
 
-  async computeMissingPalettes(
-    onProgress?: (progress: { current: number; total: number; currentFile: string }) => void,
-    signal?: AbortSignal,
-  ): Promise<{ computed: number; cancelled: boolean }> {
+  async computeMissingPalettes(): Promise<{ computed: number }> {
     const db = this.deps.requireDb();
-    const pending = db.palettes.getImagesMissingPalette();
     let computed = 0;
-    let cancelled = false;
 
-    for (let index = 0; index < pending.length; index++) {
-      if (signal?.aborted) {
-        cancelled = true;
-        break;
-      }
-
-      const { id, file_path } = pending[index];
+    for (const { id, file_path } of db.palettes.getImagesMissingPalette()) {
       try {
         const palette = await extractPalette(file_path);
         db.palettes.insertPalette(id, palette);
@@ -116,12 +105,10 @@ export class DatabaseMaintenanceService {
       } catch (error) {
         console.error(`Failed to extract palette for ${file_path}:`, error);
       }
-
-      onProgress?.({ current: index + 1, total: pending.length, currentFile: file_path });
     }
 
     if (computed > 0) this.deps.invalidateImageCache();
-    return { computed, cancelled };
+    return { computed };
   }
 
   async deleteImage(imageId: number): Promise<void> {
