@@ -1,7 +1,7 @@
 {
   "name": "sortie-desktop",
   "productName": "Sortie",
-  "version": "0.2.12",
+  "version": "0.2.13",
   "description": "Your local-first pinboard",
   "author": "Nathan Guilhot <nathan.guilhot@gmx.fr>",
   "license": "MIT",
