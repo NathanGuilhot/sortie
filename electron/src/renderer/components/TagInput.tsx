@@ -15,33 +15,11 @@ interface TagInputProps {
   selectedTags: string[];
   onChange: (tags: string[]) => void;
   placeholder?: string;
-  tagCategories?: Map<string, string>;
-  // Restrict autocomplete suggestions to tags in these categories. Tags with
-  // null categories are always excluded when this prop is provided.
-  suggestionCategories?: Array<'user' | 'ai' | 'location' | 'camera'>;
 }
 
-const CATEGORY_CLASSES: Record<string, string> = {
-  ai: 'bg-lavender/40 text-ink hover:bg-lavender/60',
-  location: 'bg-gray-200 text-gray-700 hover:bg-gray-300',
-  camera: 'bg-gray-100 text-gray-600 hover:bg-gray-200',
-};
+const TAG_CLASS = 'bg-gray-100 hover:bg-gray-200 text-gray-700';
 
-const DEFAULT_TAG_CLASS = 'bg-gray-100 hover:bg-gray-200 text-gray-700';
-
-const CATEGORY_DOT: Record<string, string> = {
-  ai: 'bg-ink',
-  location: 'bg-gray-500',
-  camera: 'bg-gray-400',
-};
-
-export function TagInput({
-  selectedTags,
-  onChange,
-  placeholder = 'Add tags...',
-  tagCategories,
-  suggestionCategories,
-}: TagInputProps) {
+export function TagInput({ selectedTags, onChange, placeholder = 'Add tags...' }: TagInputProps) {
   const { tags, fetchTags } = useTagStore();
   const [inputValue, setInputValue] = useState('');
   const [nearDuplicates, setNearDuplicates] = useState<string[]>([]);
@@ -51,23 +29,16 @@ export function TagInput({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const visibleTags = useMemo(() => {
-    if (!suggestionCategories || suggestionCategories.length === 0) return tags;
-    const allowed = new Set(suggestionCategories);
-    return tags.filter((t) => t.category && allowed.has(t.category));
-  }, [tags, suggestionCategories]);
-
   // Build suggestion objects with extra metadata encoded as strings
   const suggestions = useMemo(
     () =>
-      visibleTags.map((tag) => ({
+      tags.map((tag) => ({
         id: tag.id.toString(),
         text: tag.name,
         className: '',
         usageCount: tag.usage_count.toString(),
-        category: tag.category || '',
       })),
-    [visibleTags],
+    [tags],
   );
 
   // Fuse.js index for fuzzy matching
@@ -109,17 +80,10 @@ export function TagInput({
 
   const renderSuggestion = useCallback((item: Tag, _query: string) => {
     const count = parseInt(item.usageCount || '0', 10);
-    const cat = item.category || null;
-    const dotClass = cat ? CATEGORY_DOT[cat] : null;
 
     return (
       <div className="flex items-center justify-between w-full">
-        <div className="flex items-center gap-1.5 min-w-0">
-          {dotClass && (
-            <span className={`inline-block w-1.5 h-1.5 rounded-full flex-shrink-0 ${dotClass}`} />
-          )}
-          <span className="truncate">{item.text}</span>
-        </div>
+        <span className="truncate min-w-0">{item.text}</span>
         {count > 0 && (
           <span className="text-[10px] text-gray-400 ml-2 flex-shrink-0 tabular-nums">{count}</span>
         )}
@@ -204,11 +168,7 @@ export function TagInput({
   return (
     <div className="tag-input-wrapper">
       <ReactTags
-        tags={selectedTags.map((tag) => {
-          const cat = tagCategories?.get(tag);
-          const cls = (cat && CATEGORY_CLASSES[cat]) || DEFAULT_TAG_CLASS;
-          return { id: tag, text: tag, className: cls };
-        })}
+        tags={selectedTags.map((tag) => ({ id: tag, text: tag, className: TAG_CLASS }))}
         suggestions={suggestions as Tag[]}
         delimiters={delimiters}
         handleDelete={handleDelete}

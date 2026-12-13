@@ -47,12 +47,7 @@ export function ArtTimeSetup({
           <KeywordInput selection={s} />
         </FilterField>
         <FilterField label="Filter by board">
-          <TagInput
-            selectedTags={s.boards}
-            onChange={s.setBoards}
-            placeholder="Add boards..."
-            suggestionCategories={['user', 'ai']}
-          />
+          <TagInput selectedTags={s.boards} onChange={s.setBoards} placeholder="Add boards..." />
         </FilterField>
         <FilterField label="Filter by color">
           <PaletteSearchPicker colors={s.colors} onChange={s.setColors} />

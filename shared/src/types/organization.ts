@@ -3,7 +3,6 @@ import type { Image, OriginKind } from './images';
 export interface Tag {
   id: number;
   name: string;
-  category: 'user' | 'ai' | 'location' | 'camera' | null;
   color: string;
   created_at: string;
 }

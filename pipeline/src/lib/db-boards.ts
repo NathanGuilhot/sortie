@@ -131,7 +131,7 @@ export class DatabaseBoardRepository {
          FROM tags t
          LEFT JOIN image_tags it ON t.id = it.tag_id
          LEFT JOIN images i ON i.id = it.image_id AND ${visibleImageSql('i')}
-         WHERE t.category IN ('user', 'ai')${extraWhere ? ` AND ${extraWhere}` : ''}
+         ${extraWhere ? `WHERE ${extraWhere}` : ''}
          GROUP BY t.id
          ORDER BY image_count DESC, t.name ASC`,
       )

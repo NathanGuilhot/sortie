@@ -17,9 +17,7 @@ export function AddToBoardButton({ imageId, imageTags }: AddToBoardButtonProps) 
   const boards = useBoardStore((s) => s.boards);
 
   const currentBoards = useMemo(() => {
-    const boardTagIds = new Set(
-      imageTags.filter((t) => t.category === 'user' || t.category === 'ai').map((t) => t.id),
-    );
+    const boardTagIds = new Set(imageTags.map((t) => t.id));
     return boards.filter((b) => boardTagIds.has(b.id));
   }, [imageTags, boards]);
 

@@ -103,12 +103,7 @@ export function SearchBarAdvancedFilters({ showDivider }: { showDivider: boolean
       )}
 
       <FilterField label="Filter by board">
-        <TagInput
-          selectedTags={tagFilters}
-          onChange={setTagFilters}
-          placeholder="Add boards..."
-          suggestionCategories={['user', 'ai']}
-        />
+        <TagInput selectedTags={tagFilters} onChange={setTagFilters} placeholder="Add boards..." />
       </FilterField>
 
       <FilterField label="Filter by color">

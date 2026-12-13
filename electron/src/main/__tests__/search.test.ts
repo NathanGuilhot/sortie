@@ -420,7 +420,10 @@ describe('DatabaseSearchService filters in every search mode', () => {
         capturedAt: trait.capturedAt,
       });
       if (trait.favorite) t.raw.prepare('UPDATE images SET favorite = 1 WHERE id = ?').run(id);
-      if (trait.board) t.manager.tags.setUserTags(id, ['cats']);
+      if (trait.board) {
+        const board = t.manager.boards.createBoard('cats');
+        t.manager.boards.addImagesToBoard([id], board.id);
+      }
       paint(t, id, trait.color);
       if (trait.searchable) {
         t.manager.vectors.insertEmbedding(id, clipVector(0.01));
