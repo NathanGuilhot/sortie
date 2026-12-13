@@ -118,7 +118,7 @@ export class DatabaseBoardRepository {
   getImageBoards(imageId: number): BoardRecordRow[] {
     return this.db
       .prepare(
-        `SELECT t.* FROM tags t
+        `SELECT t.id, t.name, t.color, t.created_at FROM tags t
          JOIN image_tags it ON t.id = it.tag_id
          WHERE it.image_id = ?`,
       )
