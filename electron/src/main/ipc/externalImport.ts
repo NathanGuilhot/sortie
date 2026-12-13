@@ -6,8 +6,8 @@ export function registerExternalImportHandlers({ externalImportService }: MainIp
     return externalImportService.getPendingBoardImport();
   });
 
-  handleInvoke('externalImportAddPendingImagesToBoard', async (_event, { jobId, tagId }) => {
-    await externalImportService.addPendingImagesToBoard(jobId, tagId);
+  handleInvoke('externalImportAddPendingImagesToBoard', async (_event, { jobId, boardId }) => {
+    await externalImportService.addPendingImagesToBoard(jobId, boardId);
     return { success: true };
   });
 
@@ -16,8 +16,8 @@ export function registerExternalImportHandlers({ externalImportService }: MainIp
     return { success: true };
   });
 
-  handleInvoke('externalImportSaveDroppedFiles', async (_event, { paths, tagId }) => {
-    await externalImportService.saveDroppedImages(paths, tagId);
+  handleInvoke('externalImportSaveDroppedFiles', async (_event, { paths, boardId }) => {
+    await externalImportService.saveDroppedImages(paths, boardId);
     return { success: true };
   });
 }

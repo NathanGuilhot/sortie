@@ -35,10 +35,10 @@ export interface ExternalBoardImportRequest {
 export interface ExternalImportApi {
   externalImport: {
     getPendingBoardImport: () => Promise<ExternalBoardImportRequest | null>;
-    addPendingImagesToBoard: (jobId: string, tagId: number) => Promise<{ success: boolean }>;
+    addPendingImagesToBoard: (jobId: string, boardId: number) => Promise<{ success: boolean }>;
     dismissPendingBoardImport: (jobId: string) => Promise<{ success: boolean }>;
-    /** Copies dropped image files into the import folder, adding them to `tagId` when set. */
-    saveDroppedFiles: (files: File[], tagId: number | null) => Promise<{ success: boolean }>;
+    /** Copies dropped image files into the import folder, adding them to `boardId` when set. */
+    saveDroppedFiles: (files: File[], boardId: number | null) => Promise<{ success: boolean }>;
     onProgress: (callback: (progress: ExternalImportProgress) => void) => () => void;
     onComplete: (callback: (complete: ExternalImportComplete) => void) => () => void;
     onBoardImportRequest: (callback: (request: ExternalBoardImportRequest) => void) => () => void;
@@ -54,9 +54,9 @@ export const externalImportInvokeChannels = {
 
 export interface ExternalImportInvokeArgsByKey {
   externalImportGetPendingBoardImport: undefined;
-  externalImportAddPendingImagesToBoard: { jobId: string; tagId: number };
+  externalImportAddPendingImagesToBoard: { jobId: string; boardId: number };
   externalImportDismissPendingBoardImport: { jobId: string };
-  externalImportSaveDroppedFiles: { paths: string[]; tagId: number | null };
+  externalImportSaveDroppedFiles: { paths: string[]; boardId: number | null };
 }
 
 export interface ExternalImportInvokeResultByKey {

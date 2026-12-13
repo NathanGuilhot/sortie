@@ -111,7 +111,7 @@ export class DatabaseSearchService {
       query.includeHidden ||
       query.favorites ||
       query.folderId != null ||
-      (query.tags && query.tags.length > 0) ||
+      (query.boards && query.boards.length > 0) ||
       query.origin?.kind ||
       query.origin?.domain ||
       query.dateRange?.start ||
@@ -125,7 +125,8 @@ export class DatabaseSearchService {
     if (query.favorites) parts.push('fav');
     if (query.includeHidden) parts.push('hid');
     if (query.folderId != null) parts.push(`f${query.folderId}`);
-    if (query.tags && query.tags.length > 0) parts.push(`t=${[...query.tags].sort().join(',')}`);
+    if (query.boards && query.boards.length > 0)
+      parts.push(`b=${[...query.boards].sort().join(',')}`);
     if (query.origin?.kind) parts.push(`ok=${query.origin.kind}`);
     if (query.origin?.domain) parts.push(`od=${query.origin.domain}`);
     if (query.dateRange?.start) parts.push(`ds=${query.dateRange.start}`);

@@ -49,7 +49,7 @@ export function useGallerySearchBar({
     searchQuery,
     setSearchQuery,
     dateRange,
-    tagFilters,
+    boardFilters,
     showHidden,
     showFavoritesOnly,
     folderFilter,
@@ -73,7 +73,7 @@ export function useGallerySearchBar({
   const blurTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
 
   const hasActiveFilters =
-    tagFilters.length > 0 ||
+    boardFilters.length > 0 ||
     dateRange.start !== null ||
     dateRange.end !== null ||
     showHidden ||

@@ -45,7 +45,7 @@ describe('SuggestionEngine board suggestions', () => {
 
     const suggestions = await engine.suggestBoardsForImages([saved]);
 
-    expect(suggestions.map((s) => s.tagId)).toEqual([best, close]);
+    expect(suggestions.map((s) => s.boardId)).toEqual([best, close]);
     expect(suggestions[0].confidence).toBeCloseTo(1, 5);
   });
 
@@ -57,27 +57,27 @@ describe('SuggestionEngine board suggestions', () => {
   });
 
   it('agrees with the board page: a board suggested for an image suggests that image back', async () => {
-    const tagId = board('Board', [image('b1', 0), image('b2', 0.2)]);
+    const boardId = board('Board', [image('b1', 0), image('b2', 0.2)]);
     const saved = image('saved', 0.1);
     image('elsewhere', Math.PI / 2);
 
     const [boardSuggestion] = await engine.suggestBoardsForImages([saved]);
-    const [imageSuggestion] = await engine.generateImageSuggestionsForBoard(tagId);
+    const [imageSuggestion] = await engine.generateImageSuggestionsForBoard(boardId);
 
-    expect(boardSuggestion.tagId).toBe(tagId);
+    expect(boardSuggestion.boardId).toBe(boardId);
     expect(imageSuggestion).toEqual({ imageId: saved, confidence: boardSuggestion.confidence });
   });
 
   it('leaves out a board only once every image is already in it or dismissed it', async () => {
     const inBoard = image('in', 0);
     const dismissed = image('dismissed', 0);
-    const tagId = board('Board', [image('b1', 0), inBoard]);
-    engine.dismissSuggestion(dismissed, tagId);
+    const boardId = board('Board', [image('b1', 0), inBoard]);
+    engine.dismissSuggestion(dismissed, boardId);
     const fresh = image('fresh', 0);
 
     expect(await engine.suggestBoardsForImages([inBoard, dismissed])).toEqual([]);
-    expect((await engine.suggestBoardsForImages([inBoard, fresh])).map((s) => s.tagId)).toEqual([
-      tagId,
+    expect((await engine.suggestBoardsForImages([inBoard, fresh])).map((s) => s.boardId)).toEqual([
+      boardId,
     ]);
   });
 

@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import { useImageStore } from './imageStore';
 import { useBoardStore } from './boardStore';
 import { useCleanupStore } from './cleanupStore';
-import { useTagStore } from './tagStore';
 import { toast } from './toastStore';
 
 type HasError = { error: string | null; setError?: (e: string | null) => void };
@@ -14,7 +13,7 @@ type HasError = { error: string | null; setError?: (e: string | null) => void };
  */
 export function useErrorToastBridge() {
   useEffect(() => {
-    const stores = [useImageStore, useBoardStore, useCleanupStore, useTagStore];
+    const stores = [useImageStore, useBoardStore, useCleanupStore];
 
     const unsubs = stores.map((store) =>
       store.subscribe((state: HasError, prev: HasError) => {

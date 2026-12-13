@@ -7,7 +7,7 @@ import { useUIStore } from '../stores/uiStore';
 export function useGalleryQuery(scrollContainerRef: RefObject<HTMLDivElement | null>) {
   const searchQuery = useUIStore((s) => s.searchQuery);
   const dateRange = useUIStore((s) => s.dateRange);
-  const tagFilters = useUIStore((s) => s.tagFilters);
+  const boardFilters = useUIStore((s) => s.boardFilters);
   const showHidden = useUIStore((s) => s.showHidden);
   const showFavoritesOnly = useUIStore((s) => s.showFavoritesOnly);
   const folderFilter = useUIStore((s) => s.folderFilter);
@@ -22,7 +22,7 @@ export function useGalleryQuery(scrollContainerRef: RefObject<HTMLDivElement | n
     return buildSearchQuery({
       searchQuery,
       dateRange,
-      tagFilters,
+      boardFilters,
       showHidden,
       showFavoritesOnly,
       folderFilter,
@@ -34,7 +34,7 @@ export function useGalleryQuery(scrollContainerRef: RefObject<HTMLDivElement | n
   }, [
     searchQuery,
     dateRange,
-    tagFilters,
+    boardFilters,
     showHidden,
     showFavoritesOnly,
     folderFilter,

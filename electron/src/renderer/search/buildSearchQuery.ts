@@ -4,7 +4,7 @@ import type { OriginFilter } from '../stores/uiStore';
 export interface SearchQueryInputs {
   searchQuery: string;
   folderFilter: number | null;
-  tagFilters: string[];
+  boardFilters: string[];
   paletteFilters: string[];
   showFavoritesOnly: boolean;
   showHidden: boolean;
@@ -20,7 +20,7 @@ export function buildSearchQuery(inputs: SearchQueryInputs): Query {
   if (inputs.imageBytes) query.imageBytes = inputs.imageBytes;
   else if (text) query.text = text;
   if (inputs.folderFilter !== null) query.folderId = inputs.folderFilter;
-  if (inputs.tagFilters.length) query.tags = inputs.tagFilters;
+  if (inputs.boardFilters.length) query.boards = inputs.boardFilters;
   if (inputs.paletteFilters.length) query.palette = inputs.paletteFilters;
   if (inputs.showFavoritesOnly) query.favorites = true;
   if (inputs.showHidden) query.includeHidden = true;

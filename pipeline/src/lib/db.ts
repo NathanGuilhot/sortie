@@ -9,7 +9,6 @@ import { runDatabaseMigrations } from './db-migrations';
 import { DatabaseOcrRepository } from './db-ocr';
 import { DatabasePaletteRepository } from './db-palette';
 import { setupDatabaseSchema } from './db-schema';
-import { DatabaseTagRepository } from './db-tags';
 import { DatabaseVectorRepository } from './db-vectors';
 import { DatabaseDuplicateRepository } from './db-duplicates';
 
@@ -17,7 +16,6 @@ export class DatabaseManager {
   private db: Database.Database;
   private vecLoaded = false;
   readonly images: DatabaseImageRepository;
-  readonly tags: DatabaseTagRepository;
   readonly vectors: DatabaseVectorRepository;
   readonly palettes: DatabasePaletteRepository;
   readonly ocr: DatabaseOcrRepository;
@@ -31,13 +29,12 @@ export class DatabaseManager {
     this.setupExtensions();
     this.setupSchema();
     this.runMigrations();
-    this.tags = new DatabaseTagRepository(this.db);
-    this.images = new DatabaseImageRepository(this.db, this.tags, this.vecLoaded);
+    this.boards = new DatabaseBoardRepository(this.db);
+    this.images = new DatabaseImageRepository(this.db, this.boards, this.vecLoaded);
     this.vectors = new DatabaseVectorRepository(this.db, this.vecLoaded);
     this.palettes = new DatabasePaletteRepository(this.db);
     this.ocr = new DatabaseOcrRepository(this.db);
     this.folders = new DatabaseFolderRepository(this.db, this.vecLoaded);
-    this.boards = new DatabaseBoardRepository(this.db);
     this.duplicates = new DatabaseDuplicateRepository(this.db, this.vecLoaded);
     this.duplicates.removeOrphanVectors();
   }

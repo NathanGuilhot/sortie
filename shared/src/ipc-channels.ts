@@ -11,7 +11,6 @@ export const IPC_CHANNELS = {
   getFolders: 'get-folders',
   getFoldersWithStats: 'get-folders-with-stats',
   removeFolder: 'remove-folder',
-  getTagsWithCounts: 'get-tags-with-counts',
   getOriginFacets: 'get-origin-facets',
   hideImage: 'hide-image',
   updateImageMetadata: 'update-image-metadata',

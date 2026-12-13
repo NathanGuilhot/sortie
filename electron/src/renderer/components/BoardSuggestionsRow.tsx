@@ -10,12 +10,12 @@ const THUMB_SIZE = 96;
 const THUMB_FETCH_WIDTH = 200;
 
 interface BoardSuggestionsRowProps {
-  tagId: number;
+  boardId: number;
   excludeIds: number[];
   onAdd?: () => void;
 }
 
-export function BoardSuggestionsRow({ tagId, excludeIds, onAdd }: BoardSuggestionsRowProps) {
+export function BoardSuggestionsRow({ boardId, excludeIds, onAdd }: BoardSuggestionsRowProps) {
   const addToBoard = useImageStore((s) => s.addToBoard);
   const [suggestions, setSuggestions] = useState<Image[]>([]);
   const [loading, setLoading] = useState(true);
@@ -27,7 +27,7 @@ export function BoardSuggestionsRow({ tagId, excludeIds, onAdd }: BoardSuggestio
     async (shownIds: number[]) => {
       setLoading(true);
       try {
-        const results = await window.sortieAPI.boards.getImageSuggestions(tagId, shownIds);
+        const results = await window.sortieAPI.boards.getImageSuggestions(boardId, shownIds);
         // Dedupe: StrictMode runs the first fetch twice in dev, and both append.
         setSuggestions((prev) => {
           const seen = new Set(prev.map((img) => img.id));
@@ -38,25 +38,25 @@ export function BoardSuggestionsRow({ tagId, excludeIds, onAdd }: BoardSuggestio
         setLoading(false);
       }
     },
-    [tagId],
+    [boardId],
   );
 
   useEffect(() => {
-    if (!Number.isFinite(tagId)) return;
+    if (!Number.isFinite(boardId)) return;
     void fetchSuggestions([]);
-  }, [tagId, fetchSuggestions]);
+  }, [boardId, fetchSuggestions]);
 
   const visible = suggestions.filter((img) => !excludeIds.includes(img.id));
 
   const handleAdd = async (image: Image) => {
     onAdd?.();
     setSuggestions((prev) => prev.filter((img) => img.id !== image.id));
-    await addToBoard(image.id, tagId);
+    await addToBoard(image.id, boardId);
   };
 
   const handleDismiss = async (imageId: number) => {
     setSuggestions((prev) => prev.filter((img) => img.id !== imageId));
-    await window.sortieAPI.dismissSuggestion(imageId, tagId);
+    await window.sortieAPI.dismissSuggestion(imageId, boardId);
   };
 
   if (!loading && exhausted && visible.length === 0) return null;

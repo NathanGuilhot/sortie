@@ -116,10 +116,10 @@ export class ExternalImportService {
     return this.pendingBoardImports.values().next().value ?? null;
   }
 
-  async addPendingImagesToBoard(jobId: string, tagId: number): Promise<void> {
+  async addPendingImagesToBoard(jobId: string, boardId: number): Promise<void> {
     const request = this.pendingBoardImports.get(jobId);
     if (!request) throw new Error('Board import request is no longer available');
-    await this.deps.dbService.boards.addImagesToBoard(request.imageIds, tagId);
+    await this.deps.dbService.boards.addImagesToBoard(request.imageIds, boardId);
     this.pendingBoardImports.delete(jobId);
     this.emitComplete({
       jobId,
@@ -173,9 +173,10 @@ export class ExternalImportService {
   }
 
   /** Copies dropped images into the import folder so they outlive their source. */
-  async saveDroppedImages(paths: string[], tagId: number | null): Promise<void> {
+  async saveDroppedImages(paths: string[], boardId: number | null): Promise<void> {
     const jobId = crypto.randomUUID();
-    const action: ExternalImportAction = tagId === null ? 'add-images-to-gallery' : 'add-to-board';
+    const action: ExternalImportAction =
+      boardId === null ? 'add-images-to-gallery' : 'add-to-board';
     const sources = await collectImagePaths(
       Array.from(new Set(paths.map(normalizeExternalImportPath))).filter(
         (filePath) => !isPathInside(this.deps.userDataPath, filePath),
@@ -212,8 +213,8 @@ export class ExternalImportService {
       failed: result.failed,
     };
     try {
-      if (tagId !== null && result.imageIds.length > 0) {
-        await this.deps.dbService.boards.addImagesToBoard(result.imageIds, tagId);
+      if (boardId !== null && result.imageIds.length > 0) {
+        await this.deps.dbService.boards.addImagesToBoard(result.imageIds, boardId);
         complete = { ...complete, action, imported: result.imageIds.length, skipped: 0 };
       }
     } finally {

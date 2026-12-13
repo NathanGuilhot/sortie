@@ -94,16 +94,12 @@ export function registerImageHandlers({ dbService }: MainIpcContext): void {
     return await dbService.images.getOriginFacets();
   });
 
-  handleInvoke('getTagsWithCounts', async () => {
-    return await dbService.images.getTagsWithCounts();
-  });
-
   handleInvoke('getSuggestions', async (_event, { imageIds }) => {
     return await dbService.images.getSuggestions(imageIds);
   });
 
-  handleInvoke('dismissSuggestion', async (_event, { imageId, tagId }) => {
-    await dbService.images.dismissSuggestion(imageId, tagId);
+  handleInvoke('dismissSuggestion', async (_event, { imageId, boardId }) => {
+    await dbService.images.dismissSuggestion(imageId, boardId);
     return { success: true };
   });
 

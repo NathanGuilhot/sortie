@@ -4,7 +4,6 @@ import { useImageStore } from '../imageStore';
 import { installSortieAPIStub } from '../../test/sortieApiStub';
 import { useBoardStore } from '../boardStore';
 import { useFolderStore } from '../folderStore';
-import { useTagStore } from '../tagStore';
 
 const image: Image = {
   id: 1,
@@ -60,7 +59,6 @@ describe('imageStore gallery totals', () => {
     });
     useBoardStore.setState({ loaded: false });
     useFolderStore.setState({ statsLoaded: false });
-    useTagStore.setState({ loaded: false });
   });
 
   it('stores the authoritative total returned with a query page', async () => {

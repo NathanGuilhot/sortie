@@ -10,7 +10,7 @@ import {
   readFileEvidence,
   runWithConcurrency,
 } from 'pipeline';
-import type { Image, ImageOrigin, LinkPreview, OriginFacets, Tag, TagSuggestion } from 'shared';
+import type { Image, ImageOrigin, LinkPreview, OriginFacets, BoardSuggestion } from 'shared';
 import { fetchLinkPreview, hashUrl } from '../linkPreview';
 import { MIME_TYPES } from '../database-helpers';
 import fs from 'fs/promises';
@@ -64,12 +64,12 @@ export class DatabaseImagesService {
     return this.deps.requireDb().images.getImagesByIds(ids);
   }
 
-  async getSuggestions(imageIds: number[]): Promise<TagSuggestion[]> {
+  async getSuggestions(imageIds: number[]): Promise<BoardSuggestion[]> {
     return this.deps.getSuggestionEngine().suggestBoardsForImages(imageIds);
   }
 
-  async dismissSuggestion(imageId: number, tagId: number): Promise<void> {
-    this.deps.getSuggestionEngine().dismissSuggestion(imageId, tagId);
+  async dismissSuggestion(imageId: number, boardId: number): Promise<void> {
+    this.deps.getSuggestionEngine().dismissSuggestion(imageId, boardId);
   }
 
   async getImages(limit: number = 100, offset: number = 0): Promise<Image[]> {
@@ -161,10 +161,6 @@ export class DatabaseImagesService {
 
   async getOriginFacets(): Promise<OriginFacets> {
     return this.deps.requireDb().images.getOriginFacets();
-  }
-
-  async getTagsWithCounts(): Promise<Array<Tag & { usage_count: number }>> {
-    return this.deps.requireDb().tags.getTagsWithCounts() as Array<Tag & { usage_count: number }>;
   }
 
   private isUnchangedScanComplete(

@@ -29,7 +29,7 @@ const DND_TYPE = 'board-image';
 
 export function BoardDetailScreen() {
   const { id } = useParams<{ id: string }>();
-  const tagId = Number(id);
+  const boardId = Number(id);
   const navigate = useNavigate();
 
   const images = useImageStore((s) => s.images);
@@ -45,8 +45,8 @@ export function BoardDetailScreen() {
   const renameBoard = useBoardStore((s) => s.renameBoard);
 
   const board: Board | undefined = useMemo(
-    () => boards.find((b) => b.id === tagId),
-    [boards, tagId],
+    () => boards.find((b) => b.id === boardId),
+    [boards, boardId],
   );
 
   const [renaming, setRenaming] = useState(false);
@@ -58,10 +58,10 @@ export function BoardDetailScreen() {
   const exportHandleRef = useRef<OperationHandle<BoardExportResult> | null>(null);
 
   useEffect(() => {
-    if (!Number.isFinite(tagId)) return;
-    void fetchBoardImages(tagId);
+    if (!Number.isFinite(boardId)) return;
+    void fetchBoardImages(boardId);
     if (boards.length === 0) void fetchBoards();
-  }, [tagId, fetchBoardImages, fetchBoards, boards.length]);
+  }, [boardId, fetchBoardImages, fetchBoards, boards.length]);
 
   const handleReorder = (fromIndex: number, toIndex: number) => {
     if (fromIndex === toIndex) return;
@@ -73,19 +73,19 @@ export function BoardDetailScreen() {
 
   const handleDropCommit = () => {
     void reorderBoardImages(
-      tagId,
+      boardId,
       images.map((img) => img.id),
     );
   };
 
   const handleRemove = async (imageId: number) => {
-    await removeFromBoard(imageId, tagId);
+    await removeFromBoard(imageId, boardId);
   };
 
   const handleRenameSubmit = async () => {
     const trimmed = nameDraft.trim();
     if (trimmed && trimmed !== board?.name) {
-      await renameBoard(tagId, trimmed);
+      await renameBoard(boardId, trimmed);
     }
     setRenaming(false);
   };
@@ -99,7 +99,7 @@ export function BoardDetailScreen() {
 
     const handle = runOperation<BoardExportProgress, BoardExportResult>({
       subscribe: window.sortieAPI.boards.onExportProgress,
-      start: (opId) => window.sortieAPI.boards.exportZip(tagId, opId),
+      start: (opId) => window.sortieAPI.boards.exportZip(boardId, opId),
       onProgress: setExportProgress,
     });
     exportHandleRef.current = handle;
@@ -170,11 +170,11 @@ export function BoardDetailScreen() {
       events.forEach((type) => scrollEl.removeEventListener(type, release));
       window.removeEventListener('keydown', release);
     };
-  }, [tagId]);
+  }, [boardId]);
 
   return (
     <DndProvider backend={HTML5Backend}>
-      <main className="flex-1 overflow-hidden" {...boardDropAttribute(tagId)}>
+      <main className="flex-1 overflow-hidden" {...boardDropAttribute(boardId)}>
         <div ref={scrollContainerRef} className="h-full overflow-y-auto pt-6 pb-16">
           <div className="flex items-center gap-3 mb-5 px-4">
             <button
@@ -244,11 +244,11 @@ export function BoardDetailScreen() {
             </div>
           )}
 
-          {Number.isFinite(tagId) && images.length > 0 && (
+          {Number.isFinite(boardId) && images.length > 0 && (
             <div ref={suggestionsRef} className="px-4">
               <BoardSuggestionsRow
-                key={tagId}
-                tagId={tagId}
+                key={boardId}
+                boardId={boardId}
                 excludeIds={images.map((img) => img.id)}
                 onAdd={handleSuggestionAdd}
               />

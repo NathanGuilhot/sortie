@@ -53,11 +53,11 @@ export function invokeWithOpId<K extends InvokeKey>(
   return invoke(key, { opId } as InvokeArgsByKey[K]);
 }
 
-export function invokeWithTagId<K extends InvokeKey>(
+export function invokeWithBoardId<K extends InvokeKey>(
   key: K,
-  tagId: number,
+  boardId: number,
 ): Promise<InvokeResultByKey[K]> {
-  return invoke(key, { tagId } as InvokeArgsByKey[K]);
+  return invoke(key, { boardId } as InvokeArgsByKey[K]);
 }
 
 export function invokeWithUrl<K extends InvokeKey>(

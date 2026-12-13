@@ -223,7 +223,7 @@ describe('ExternalImportService dropped images', () => {
   ) {
     const events: Array<{ channel: string; payload: unknown }> = [];
     const added: string[] = [];
-    const boardAdds: Array<{ imageIds: number[]; tagId: number }> = [];
+    const boardAdds: Array<{ imageIds: number[]; boardId: number }> = [];
     const service = new ExternalImportService({
       dbService: {
         images: {
@@ -236,9 +236,9 @@ describe('ExternalImportService dropped images', () => {
           invalidateImageCache: () => undefined,
         },
         boards: {
-          addImagesToBoard: async (imageIds: number[], tagId: number) => {
+          addImagesToBoard: async (imageIds: number[], boardId: number) => {
             if (failBoard) throw new Error('board is gone');
-            boardAdds.push({ imageIds, tagId });
+            boardAdds.push({ imageIds, boardId });
           },
         },
       },
@@ -295,7 +295,7 @@ describe('ExternalImportService dropped images', () => {
     expect(added).toEqual([path.join(importDir, 'fresh.png')]);
     expect(fs.existsSync(path.join(importDir, 'known.png'))).toBe(false);
     expect(boardAdds).toHaveLength(1);
-    expect(boardAdds[0].tagId).toBe(3);
+    expect(boardAdds[0].boardId).toBe(3);
     expect([...boardAdds[0].imageIds].sort()).toEqual([101, 7]);
     expect(complete()[0].payload).toMatchObject({ action: 'add-to-board', imported: 2, failed: 0 });
   });

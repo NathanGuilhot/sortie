@@ -37,5 +37,5 @@ export {
   type OcrProcessRequest,
 } from './lib/ocr';
 export { createTestDb, seedFolder, seedImage, type TestDb } from './lib/testing/test-db';
-export type { TagSuggestion } from 'shared';
+export type { BoardSuggestion } from 'shared';
 export type { OcrBlockRow, OcrJobStamp } from './lib/db-ocr';

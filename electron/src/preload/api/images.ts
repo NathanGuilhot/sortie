@@ -10,7 +10,6 @@ export function createImageApi(): Pick<
   | 'getEmbedderStatus'
   | 'onEmbedderStatus'
   | 'findSimilarImages'
-  | 'getTagsWithCounts'
   | 'getOriginFacets'
   | 'onOriginBackfillComplete'
   | 'hideImage'
@@ -35,7 +34,6 @@ export function createImageApi(): Pick<
       subscribeEvent('embedderStatus', callback),
     findSimilarImages: (imageId: number, limit?: number) =>
       invoke('findSimilarImages', { imageId, limit }),
-    getTagsWithCounts: () => invokeNone('getTagsWithCounts'),
     getOriginFacets: () => invokeNone('getOriginFacets'),
     onOriginBackfillComplete: (callback) => subscribeEvent('originBackfillComplete', callback),
     hideImage: (imageId: number) => invokeWithImageId('hideImage', imageId),
@@ -44,8 +42,8 @@ export function createImageApi(): Pick<
     getLinkPreview: (url: string) => invokeWithUrl('getLinkPreview', url),
     fetchLinkPreview: (url: string) => invokeWithUrl('fetchLinkPreview', url),
     getSuggestions: (imageIds: number[]) => invoke('getSuggestions', { imageIds }),
-    dismissSuggestion: (imageId: number, tagId: number) =>
-      invoke('dismissSuggestion', { imageId, tagId }),
+    dismissSuggestion: (imageId: number, boardId: number) =>
+      invoke('dismissSuggestion', { imageId, boardId }),
     recomputeEmbedding: (imageId: number) => invokeWithImageId('recomputeEmbedding', imageId),
   };
 }

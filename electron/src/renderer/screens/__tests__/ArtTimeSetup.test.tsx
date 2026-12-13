@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { SearchResult } from 'shared';
+import type { SearchResult, SortieAPI } from 'shared';
 import { installSortieAPIStub } from '../../test/sortieApiStub';
 import { useEmbedderStore } from '../../stores/embedderStore';
 import { ArtTimeSetup } from '../ArtTimeSetup';
@@ -38,7 +38,9 @@ function selection(overrides: Partial<ArtTimeSelection>): ArtTimeSelection {
 const startButton = () => screen.getByRole<HTMLButtonElement>('button', { name: /^Start/ });
 
 beforeEach(() => {
-  installSortieAPIStub({ getTagsWithCounts: vi.fn().mockResolvedValue([]) });
+  installSortieAPIStub({
+    boards: { list: vi.fn().mockResolvedValue([]) } as unknown as SortieAPI['boards'],
+  });
   useEmbedderStore.setState({ status: { state: 'idle' } });
 });
 

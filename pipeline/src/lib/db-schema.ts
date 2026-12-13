@@ -1,5 +1,5 @@
 import type Database from 'better-sqlite3';
-import { CLIP_EMBEDDING_DIM, DEFAULT_TAG_COLOR } from 'shared';
+import { CLIP_EMBEDDING_DIM, DEFAULT_BOARD_COLOR } from 'shared';
 
 // Schéma initial : tables et index (les évolutions passent par db-migrations).
 export function setupDatabaseSchema(db: Database.Database, vecLoaded: boolean): void {
@@ -35,7 +35,7 @@ export function setupDatabaseSchema(db: Database.Database, vecLoaded: boolean): 
         id INTEGER PRIMARY KEY,
         name TEXT UNIQUE NOT NULL,
         category TEXT,
-        color TEXT DEFAULT '${DEFAULT_TAG_COLOR}',
+        color TEXT DEFAULT '${DEFAULT_BOARD_COLOR}',
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP
       )
     `);

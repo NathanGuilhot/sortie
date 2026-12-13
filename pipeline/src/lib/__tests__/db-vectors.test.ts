@@ -35,7 +35,7 @@ describe('DatabaseVectorRepository', () => {
 
   it('uses safe defaults when sqlite-vec is unavailable', () => {
     const imageId = seedImage(t, '/photos/image.jpg');
-    const images = new DatabaseImageRepository(t.raw, t.manager.tags, false);
+    const images = new DatabaseImageRepository(t.raw, t.manager.boards, false);
     const vectors = new DatabaseVectorRepository(t.raw, false);
 
     vectors.insertEmbedding(imageId, embedding(1));

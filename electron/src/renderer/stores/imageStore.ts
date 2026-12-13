@@ -44,10 +44,10 @@ interface ImageStore {
   setActiveImageQuery: (entry: ActiveImageQuery | null) => void;
   clearImageQuery: () => void;
 
-  addToBoard: (imageId: number, tagId: number) => Promise<void>;
-  removeFromBoard: (imageId: number, tagId: number) => Promise<void>;
-  fetchBoardImages: (tagId: number, limit?: number, offset?: number) => Promise<void>;
-  reorderBoardImages: (tagId: number, orderedImageIds: number[]) => Promise<void>;
+  addToBoard: (imageId: number, boardId: number) => Promise<void>;
+  removeFromBoard: (imageId: number, boardId: number) => Promise<void>;
+  fetchBoardImages: (boardId: number, limit?: number, offset?: number) => Promise<void>;
+  reorderBoardImages: (boardId: number, orderedImageIds: number[]) => Promise<void>;
   hideImage: (imageId: number) => Promise<void>;
   deleteImage: (imageId: number) => Promise<void>;
   updateImageMetadata: (imageId: number, metadata: SortieImageMetadataUpdate) => Promise<void>;
@@ -226,20 +226,20 @@ export const useImageStore = create<ImageStore>((set, get) => {
       set({ activeImageQuery: null });
     },
 
-    addToBoard: async (imageId: number, tagId: number) => {
+    addToBoard: async (imageId: number, boardId: number) => {
       await refreshImageAfterMutation(imageId, async () => {
-        await window.sortieAPI.boards.addImage(imageId, tagId);
+        await window.sortieAPI.boards.addImage(imageId, boardId);
       });
     },
-    removeFromBoard: async (imageId: number, tagId: number) => {
+    removeFromBoard: async (imageId: number, boardId: number) => {
       await refreshImageAfterMutation(imageId, async () => {
-        await window.sortieAPI.boards.removeImage(imageId, tagId);
+        await window.sortieAPI.boards.removeImage(imageId, boardId);
       });
     },
-    fetchBoardImages: async (tagId: number, limit, offset = 0) => {
+    fetchBoardImages: async (boardId: number, limit, offset = 0) => {
       set({ loading: true, error: null });
       await runIpcTask({
-        run: () => window.sortieAPI.boards.getImages(tagId, limit, offset),
+        run: () => window.sortieAPI.boards.getImages(boardId, limit, offset),
         onSuccess: (page) => {
           releasePreviewUrl(get().activeImageQuery);
           set({
@@ -248,14 +248,14 @@ export const useImageStore = create<ImageStore>((set, get) => {
             loading: false,
             hasMore: false,
             lastQuery: null,
-            activeBoardId: tagId,
+            activeBoardId: boardId,
             activeImageQuery: null,
           });
         },
         onError: (message) => set({ error: message, loading: false }),
       });
     },
-    reorderBoardImages: async (tagId: number, orderedImageIds: number[]) => {
+    reorderBoardImages: async (boardId: number, orderedImageIds: number[]) => {
       const previous = get().images;
       const byId = new Map(previous.map((img) => [img.id, img]));
       const optimistic = orderedImageIds
@@ -263,7 +263,7 @@ export const useImageStore = create<ImageStore>((set, get) => {
         .filter((img): img is NonNullable<typeof img> => img != null);
       set({ images: optimistic });
       await runIpcTask({
-        run: () => window.sortieAPI.boards.reorder(tagId, orderedImageIds),
+        run: () => window.sortieAPI.boards.reorder(boardId, orderedImageIds),
         onError: (message) => set({ images: previous, error: message }),
       });
     },

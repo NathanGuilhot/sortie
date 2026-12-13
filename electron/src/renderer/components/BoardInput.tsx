@@ -1,7 +1,7 @@
 import { useEffect, useCallback, useMemo, useState } from 'react';
-import { WithContext as ReactTags, Tag } from 'react-tag-input';
+import { WithContext as ReactTags, Tag as Chip } from 'react-tag-input';
 import Fuse from 'fuse.js';
-import { useTagStore } from '../stores/tagStore';
+import { useBoardStore } from '../stores/boardStore';
 import { AlertIcon } from './icons';
 
 const KeyCodes = {
@@ -11,34 +11,38 @@ const KeyCodes = {
 
 const delimiters = [KeyCodes.comma, KeyCodes.enter];
 
-interface TagInputProps {
-  selectedTags: string[];
-  onChange: (tags: string[]) => void;
+interface BoardInputProps {
+  selectedBoards: string[];
+  onChange: (boards: string[]) => void;
   placeholder?: string;
 }
 
-const TAG_CLASS = 'bg-gray-100 hover:bg-gray-200 text-gray-700';
+const CHIP_CLASS = 'bg-gray-100 hover:bg-gray-200 text-gray-700';
 
-export function TagInput({ selectedTags, onChange, placeholder = 'Add tags...' }: TagInputProps) {
-  const { tags, fetchTags } = useTagStore();
+export function BoardInput({
+  selectedBoards,
+  onChange,
+  placeholder = 'Add boards...',
+}: BoardInputProps) {
+  const { boards, fetchBoards } = useBoardStore();
   const [inputValue, setInputValue] = useState('');
   const [nearDuplicates, setNearDuplicates] = useState<string[]>([]);
 
   useEffect(() => {
-    void fetchTags();
+    void fetchBoards();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Build suggestion objects with extra metadata encoded as strings
   const suggestions = useMemo(
     () =>
-      tags.map((tag) => ({
-        id: tag.id.toString(),
-        text: tag.name,
+      boards.map((board) => ({
+        id: board.id.toString(),
+        text: board.name,
         className: '',
-        usageCount: tag.usage_count.toString(),
+        imageCount: board.image_count.toString(),
       })),
-    [tags],
+    [boards],
   );
 
   // Fuse.js index for fuzzy matching
@@ -58,7 +62,7 @@ export function TagInput({ selectedTags, onChange, placeholder = 'Add tags...' }
   const tightFuse = useMemo(
     () =>
       new Fuse(
-        tags.map((t) => t.name),
+        boards.map((b) => b.name),
         {
           threshold: 0.3,
           distance: 50,
@@ -66,11 +70,11 @@ export function TagInput({ selectedTags, onChange, placeholder = 'Add tags...' }
           minMatchCharLength: 2,
         },
       ),
-    [tags],
+    [boards],
   );
 
   const handleFilterSuggestions = useCallback(
-    (query: string, suggestions: Tag[]) => {
+    (query: string, suggestions: Chip[]) => {
       if (!query || query.length < 1) return suggestions;
       const results = fuse.search(query);
       return results.map((r) => r.item);
@@ -78,8 +82,8 @@ export function TagInput({ selectedTags, onChange, placeholder = 'Add tags...' }
     [fuse],
   );
 
-  const renderSuggestion = useCallback((item: Tag, _query: string) => {
-    const count = parseInt(item.usageCount || '0', 10);
+  const renderSuggestion = useCallback((item: Chip, _query: string) => {
+    const count = parseInt(item.imageCount || '0', 10);
 
     return (
       <div className="flex items-center justify-between w-full">
@@ -101,7 +105,7 @@ export function TagInput({ selectedTags, onChange, placeholder = 'Add tags...' }
       }
 
       const lowerValue = trimmed.toLowerCase();
-      const exactExists = tags.some((t) => t.name.toLowerCase() === lowerValue);
+      const exactExists = boards.some((b) => b.name.toLowerCase() === lowerValue);
 
       if (!exactExists) {
         const results = tightFuse.search(trimmed);
@@ -114,40 +118,39 @@ export function TagInput({ selectedTags, onChange, placeholder = 'Add tags...' }
         setNearDuplicates([]);
       }
     },
-    [tags, tightFuse],
+    [boards, tightFuse],
   );
 
   const handleDelete = useCallback(
-    (tagIndex: number) => {
-      const newTags = selectedTags.filter((_, i) => i !== tagIndex);
-      onChange(newTags);
+    (index: number) => {
+      onChange(selectedBoards.filter((_, i) => i !== index));
     },
-    [selectedTags, onChange],
+    [selectedBoards, onChange],
   );
 
   const handleAddition = useCallback(
-    (newTag: Tag) => {
-      const tagText = newTag.text.trim();
-      if (tagText && !selectedTags.includes(tagText)) {
-        onChange([...selectedTags, tagText]);
+    (chip: Chip) => {
+      const name = chip.text.trim();
+      if (name && !selectedBoards.includes(name)) {
+        onChange([...selectedBoards, name]);
       }
       setInputValue('');
       setNearDuplicates([]);
     },
-    [selectedTags, onChange],
+    [selectedBoards, onChange],
   );
 
   const handleDrag = useCallback(
-    (tag: Tag, currPos: number, newPos: number) => {
-      const newTags = [...selectedTags];
-      newTags.splice(currPos, 1);
-      newTags.splice(newPos, 0, tag.text);
-      onChange(newTags);
+    (chip: Chip, currPos: number, newPos: number) => {
+      const next = [...selectedBoards];
+      next.splice(currPos, 1);
+      next.splice(newPos, 0, chip.text);
+      onChange(next);
     },
-    [selectedTags, onChange],
+    [selectedBoards, onChange],
   );
 
-  const handleTagClick = useCallback(
+  const handleChipClick = useCallback(
     (index: number) => {
       handleDelete(index);
     },
@@ -155,26 +158,26 @@ export function TagInput({ selectedTags, onChange, placeholder = 'Add tags...' }
   );
 
   const handlePickDuplicate = useCallback(
-    (tagName: string) => {
-      if (!selectedTags.includes(tagName)) {
-        onChange([...selectedTags, tagName]);
+    (name: string) => {
+      if (!selectedBoards.includes(name)) {
+        onChange([...selectedBoards, name]);
       }
       setInputValue('');
       setNearDuplicates([]);
     },
-    [selectedTags, onChange],
+    [selectedBoards, onChange],
   );
 
   return (
-    <div className="tag-input-wrapper">
+    <div className="board-input-wrapper">
       <ReactTags
-        tags={selectedTags.map((tag) => ({ id: tag, text: tag, className: TAG_CLASS }))}
-        suggestions={suggestions as Tag[]}
+        tags={selectedBoards.map((name) => ({ id: name, text: name, className: CHIP_CLASS }))}
+        suggestions={suggestions as Chip[]}
         delimiters={delimiters}
         handleDelete={handleDelete}
         handleAddition={handleAddition}
         handleDrag={handleDrag}
-        handleTagClick={handleTagClick}
+        handleTagClick={handleChipClick}
         handleFilterSuggestions={handleFilterSuggestions}
         renderSuggestion={renderSuggestion}
         handleInputChange={handleInputChange}
@@ -219,7 +222,7 @@ export function TagInput({ selectedTags, onChange, placeholder = 'Add tags...' }
       )}
 
       <style>{`
-        .tag-input-wrapper .ReactTags__tagInputField {
+        .board-input-wrapper .ReactTags__tagInputField {
           background: rgb(249 250 251);
           border: 1px solid rgb(229 231 235);
           border-radius: 0.5rem;
@@ -231,39 +234,39 @@ export function TagInput({ selectedTags, onChange, placeholder = 'Add tags...' }
           outline: none;
           transition: all 0.2s;
         }
-        .tag-input-wrapper .ReactTags__tagInputField::placeholder {
+        .board-input-wrapper .ReactTags__tagInputField::placeholder {
           color: rgb(156 163 175);
         }
-        .tag-input-wrapper .ReactTags__tagInputField:focus {
+        .board-input-wrapper .ReactTags__tagInputField:focus {
           background: white;
           border-color: rgb(209 213 219);
         }
-        .tag-input-wrapper .ReactTags__suggestions ul {
+        .board-input-wrapper .ReactTags__suggestions ul {
           list-style: none;
           margin: 0;
           padding: 0.25rem 0;
         }
-        .tag-input-wrapper .ReactTags__suggestions li {
+        .board-input-wrapper .ReactTags__suggestions li {
           padding: 0.375rem 0.75rem;
           font-size: 0.8125rem;
           color: rgb(75 85 99);
           cursor: pointer;
           transition: background-color 0.15s;
         }
-        .tag-input-wrapper .ReactTags__suggestions li:hover {
+        .board-input-wrapper .ReactTags__suggestions li:hover {
           background-color: rgb(249 250 251);
         }
-        .tag-input-wrapper .ReactTags__suggestions li mark {
+        .board-input-wrapper .ReactTags__suggestions li mark {
           background: rgb(254 249 195);
           color: rgb(75 85 99);
           font-weight: 600;
           border-radius: 2px;
           padding: 0 1px;
         }
-        .tag-input-wrapper .ReactTags__activeSuggestion {
+        .board-input-wrapper .ReactTags__activeSuggestion {
           background-color: rgb(249 250 251);
         }
-        .tag-input-wrapper .ReactTags__remove {
+        .board-input-wrapper .ReactTags__remove {
           border: none;
           background: none;
           font-size: 0;
@@ -272,14 +275,14 @@ export function TagInput({ selectedTags, onChange, placeholder = 'Add tags...' }
           margin-left: 2px;
           cursor: pointer;
         }
-        .tag-input-wrapper .ReactTags__remove::after {
+        .board-input-wrapper .ReactTags__remove::after {
           content: "\\00d7";
           font-size: 14px;
           line-height: 1;
           color: rgb(156 163 175);
           transition: color 0.15s;
         }
-        .tag-input-wrapper .ReactTags__remove:hover::after {
+        .board-input-wrapper .ReactTags__remove:hover::after {
           color: rgb(75 85 99);
         }
       `}</style>

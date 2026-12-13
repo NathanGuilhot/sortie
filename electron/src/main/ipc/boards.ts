@@ -9,26 +9,26 @@ export function registerBoardHandlers({ dbService }: MainIpcContext): void {
     return await dbService.boards.getBoards();
   });
 
-  handleInvoke('boardsGetImages', async (_event, { tagId, limit, offset }) => {
-    return await dbService.boards.getBoardImages(tagId, limit, offset);
+  handleInvoke('boardsGetImages', async (_event, { boardId, limit, offset }) => {
+    return await dbService.boards.getBoardImages(boardId, limit, offset);
   });
 
-  handleInvoke('boardsReorder', async (_event, { tagId, orderedImageIds }) => {
-    await dbService.boards.reorderBoardImages(tagId, orderedImageIds);
+  handleInvoke('boardsReorder', async (_event, { boardId, orderedImageIds }) => {
+    await dbService.boards.reorderBoardImages(boardId, orderedImageIds);
     return { success: true };
   });
 
-  handleInvoke('boardsGetImageSuggestions', async (_event, { tagId, excludeIds }) => {
-    return await dbService.boards.getBoardImageSuggestions(tagId, excludeIds);
+  handleInvoke('boardsGetImageSuggestions', async (_event, { boardId, excludeIds }) => {
+    return await dbService.boards.getBoardImageSuggestions(boardId, excludeIds);
   });
 
-  handleInvoke('boardsAddImage', async (_event, { imageId, tagId }) => {
-    await dbService.boards.addImageToBoard(imageId, tagId);
+  handleInvoke('boardsAddImage', async (_event, { imageId, boardId }) => {
+    await dbService.boards.addImageToBoard(imageId, boardId);
     return { success: true };
   });
 
-  handleInvoke('boardsRemoveImage', async (_event, { imageId, tagId }) => {
-    await dbService.boards.removeImageFromBoard(imageId, tagId);
+  handleInvoke('boardsRemoveImage', async (_event, { imageId, boardId }) => {
+    await dbService.boards.removeImageFromBoard(imageId, boardId);
     return { success: true };
   });
 
@@ -36,13 +36,13 @@ export function registerBoardHandlers({ dbService }: MainIpcContext): void {
     return await dbService.boards.createBoard(name);
   });
 
-  handleInvoke('boardsRename', async (_event, { tagId, name }) => {
-    await dbService.boards.renameBoard(tagId, name);
+  handleInvoke('boardsRename', async (_event, { boardId, name }) => {
+    await dbService.boards.renameBoard(boardId, name);
     return { success: true };
   });
 
-  handleInvoke('boardsExportZip', async (event, { tagId, opId }) => {
-    const board = await dbService.boards.getBoard(tagId);
+  handleInvoke('boardsExportZip', async (event, { boardId, opId }) => {
+    const board = await dbService.boards.getBoard(boardId);
     if (!board) {
       return {
         status: 'failed',
@@ -50,7 +50,7 @@ export function registerBoardHandlers({ dbService }: MainIpcContext): void {
       };
     }
 
-    const snapshot = await dbService.boards.getBoardImages(tagId);
+    const snapshot = await dbService.boards.getBoardImages(boardId);
     if (snapshot.images.length === 0) {
       return {
         status: 'failed',
@@ -86,8 +86,8 @@ export function registerBoardHandlers({ dbService }: MainIpcContext): void {
     }
   });
 
-  handleInvoke('boardsDelete', async (_event, { tagId }) => {
-    await dbService.boards.deleteBoard(tagId);
+  handleInvoke('boardsDelete', async (_event, { boardId }) => {
+    await dbService.boards.deleteBoard(boardId);
     return { success: true };
   });
 }

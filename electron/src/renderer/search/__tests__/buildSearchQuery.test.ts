@@ -4,7 +4,7 @@ import { buildSearchQuery, type SearchQueryInputs } from '../buildSearchQuery';
 const base: SearchQueryInputs = {
   searchQuery: '',
   folderFilter: null,
-  tagFilters: [],
+  boardFilters: [],
   paletteFilters: [],
   showFavoritesOnly: false,
   showHidden: false,

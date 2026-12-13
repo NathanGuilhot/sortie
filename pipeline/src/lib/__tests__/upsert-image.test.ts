@@ -57,9 +57,9 @@ describe('DatabaseImageRepository.upsertImage', () => {
 
     db.prepare("UPDATE images SET description='keep', favorite=1 WHERE id=?").run(id);
     db.prepare("INSERT INTO tags (name) VALUES ('sunset')").run();
-    const tagId = (db.prepare("SELECT id FROM tags WHERE name='sunset'").get() as { id: number })
+    const boardId = (db.prepare("SELECT id FROM tags WHERE name='sunset'").get() as { id: number })
       .id;
-    db.prepare('INSERT INTO image_tags (image_id, tag_id) VALUES (?, ?)').run(id, tagId);
+    db.prepare('INSERT INTO image_tags (image_id, tag_id) VALUES (?, ?)').run(id, boardId);
     db.prepare("INSERT INTO collections (name) VALUES ('Trip')").run();
     const collectionId = (
       db.prepare("SELECT id FROM collections WHERE name='Trip'").get() as { id: number }
@@ -87,10 +87,10 @@ describe('DatabaseImageRepository.upsertImage', () => {
     expect(row.file_size).toBe(2000);
     expect(row.file_hash).toBe('hash-v2');
 
-    const tagCount = (
+    const boardCount = (
       db.prepare('SELECT COUNT(*) as c FROM image_tags WHERE image_id=?').get(id) as { c: number }
     ).c;
-    expect(tagCount).toBe(1);
+    expect(boardCount).toBe(1);
 
     const collectionCount = (
       db.prepare('SELECT COUNT(*) as c FROM collection_images WHERE image_id=?').get(id) as {

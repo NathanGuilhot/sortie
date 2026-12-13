@@ -4,7 +4,7 @@ import { Query } from 'shared';
 interface UseBuiltSearchQueryArgs {
   searchQuery: string;
   folderFilter: number | null;
-  tagFilters: string[];
+  boardFilters: string[];
   paletteFilters: string[];
   showFavoritesOnly: boolean;
   showHidden: boolean;
@@ -15,7 +15,7 @@ interface UseBuiltSearchQueryArgs {
 export function useBuiltSearchQuery({
   searchQuery,
   folderFilter,
-  tagFilters,
+  boardFilters,
   paletteFilters,
   showFavoritesOnly,
   showHidden,
@@ -33,7 +33,7 @@ export function useBuiltSearchQuery({
     else if (text) query.text = text;
 
     if (folderFilter !== null) query.folderId = folderFilter;
-    if (tagFilters.length > 0) query.tags = tagFilters;
+    if (boardFilters.length > 0) query.boards = boardFilters;
     if (paletteFilters.length > 0) query.palette = paletteFilters;
     if (showFavoritesOnly) query.favorites = true;
     if (showHidden) query.includeHidden = true;
@@ -44,7 +44,7 @@ export function useBuiltSearchQuery({
     searchQuery,
     imageBytes,
     folderFilter,
-    tagFilters,
+    boardFilters,
     paletteFilters,
     showFavoritesOnly,
     showHidden,

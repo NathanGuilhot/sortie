@@ -16,16 +16,16 @@ export type BoardExportResult =
 export interface BoardsApi {
   boards: {
     list: () => Promise<Board[]>;
-    getImages: (tagId: number, limit?: number, offset?: number) => Promise<ImagePage<Image>>;
-    getImageSuggestions: (tagId: number, excludeIds?: number[]) => Promise<Image[]>;
-    reorder: (tagId: number, orderedImageIds: number[]) => Promise<{ success: boolean }>;
-    addImage: (imageId: number, tagId: number) => Promise<{ success: boolean }>;
-    removeImage: (imageId: number, tagId: number) => Promise<{ success: boolean }>;
+    getImages: (boardId: number, limit?: number, offset?: number) => Promise<ImagePage<Image>>;
+    getImageSuggestions: (boardId: number, excludeIds?: number[]) => Promise<Image[]>;
+    reorder: (boardId: number, orderedImageIds: number[]) => Promise<{ success: boolean }>;
+    addImage: (imageId: number, boardId: number) => Promise<{ success: boolean }>;
+    removeImage: (imageId: number, boardId: number) => Promise<{ success: boolean }>;
     create: (name: string) => Promise<Board>;
-    rename: (tagId: number, name: string) => Promise<{ success: boolean }>;
-    exportZip: (tagId: number, opId: string) => Promise<BoardExportResult>;
+    rename: (boardId: number, name: string) => Promise<{ success: boolean }>;
+    exportZip: (boardId: number, opId: string) => Promise<BoardExportResult>;
     onExportProgress: (callback: (progress: BoardExportProgress) => void) => () => void;
-    delete: (tagId: number) => Promise<{ success: boolean }>;
+    delete: (boardId: number) => Promise<{ success: boolean }>;
   };
 }
 
@@ -44,15 +44,15 @@ export const boardInvokeChannels = {
 
 export interface BoardInvokeArgsByKey {
   boardsList: undefined;
-  boardsGetImages: { tagId: number; limit?: number; offset?: number };
-  boardsGetImageSuggestions: { tagId: number; excludeIds?: number[] };
-  boardsReorder: { tagId: number; orderedImageIds: number[] };
-  boardsAddImage: { imageId: number; tagId: number };
-  boardsRemoveImage: { imageId: number; tagId: number };
+  boardsGetImages: { boardId: number; limit?: number; offset?: number };
+  boardsGetImageSuggestions: { boardId: number; excludeIds?: number[] };
+  boardsReorder: { boardId: number; orderedImageIds: number[] };
+  boardsAddImage: { imageId: number; boardId: number };
+  boardsRemoveImage: { imageId: number; boardId: number };
   boardsCreate: { name: string };
-  boardsRename: { tagId: number; name: string };
-  boardsExportZip: { tagId: number; opId: string };
-  boardsDelete: { tagId: number };
+  boardsRename: { boardId: number; name: string };
+  boardsExportZip: { boardId: number; opId: string };
+  boardsDelete: { boardId: number };
 }
 
 export interface BoardInvokeResultByKey {

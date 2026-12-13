@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { SearchResult } from 'shared';
-import { TagInput } from '../components/TagInput';
+import { BoardInput } from '../components/BoardInput';
 import { PaletteSearchPicker } from '../components/PaletteSearchPicker';
 import { PrimaryButton, StatHeader } from '../components/screen';
 import { RefreshIcon, SearchIcon, XIcon } from '../components/icons';
@@ -47,7 +47,11 @@ export function ArtTimeSetup({
           <KeywordInput selection={s} />
         </FilterField>
         <FilterField label="Filter by board">
-          <TagInput selectedTags={s.boards} onChange={s.setBoards} placeholder="Add boards..." />
+          <BoardInput
+            selectedBoards={s.boards}
+            onChange={s.setBoards}
+            placeholder="Add boards..."
+          />
         </FilterField>
         <FilterField label="Filter by color">
           <PaletteSearchPicker colors={s.colors} onChange={s.setColors} />

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Board, Tag } from 'shared';
+import { Board, BoardRecord } from 'shared';
 import { BoardPickerModal } from './BoardPickerModal';
 import { useImageStore } from '../stores/imageStore';
 import { useBoardStore } from '../stores/boardStore';
@@ -7,19 +7,19 @@ import { XIcon, PlusIcon } from './icons';
 
 interface AddToBoardButtonProps {
   imageId: number;
-  imageTags: Tag[];
+  imageBoards: BoardRecord[];
 }
 
-export function AddToBoardButton({ imageId, imageTags }: AddToBoardButtonProps) {
+export function AddToBoardButton({ imageId, imageBoards }: AddToBoardButtonProps) {
   const [open, setOpen] = useState(false);
   const addToBoard = useImageStore((s) => s.addToBoard);
   const removeFromBoard = useImageStore((s) => s.removeFromBoard);
   const boards = useBoardStore((s) => s.boards);
 
   const currentBoards = useMemo(() => {
-    const boardTagIds = new Set(imageTags.map((t) => t.id));
-    return boards.filter((b) => boardTagIds.has(b.id));
-  }, [imageTags, boards]);
+    const boardIds = new Set(imageBoards.map((t) => t.id));
+    return boards.filter((b) => boardIds.has(b.id));
+  }, [imageBoards, boards]);
 
   const currentBoardIds = useMemo(() => new Set(currentBoards.map((b) => b.id)), [currentBoards]);
 

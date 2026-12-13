@@ -55,7 +55,7 @@ export function useArtTimeSelection() {
     () =>
       buildSearchQuery({
         searchQuery: text,
-        tagFilters: boards,
+        boardFilters: boards,
         paletteFilters: colors,
         showFavoritesOnly: favorites,
         folderFilter: null,

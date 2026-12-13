@@ -11,15 +11,15 @@ export function createExternalImportApi(): Pick<SortieAPI, 'externalImport'> {
   return {
     externalImport: {
       getPendingBoardImport: () => invokeNone('externalImportGetPendingBoardImport'),
-      addPendingImagesToBoard: (jobId: string, tagId: number) =>
-        invoke('externalImportAddPendingImagesToBoard', { jobId, tagId }),
+      addPendingImagesToBoard: (jobId: string, boardId: number) =>
+        invoke('externalImportAddPendingImagesToBoard', { jobId, boardId }),
       dismissPendingBoardImport: (jobId: string) =>
         invoke('externalImportDismissPendingBoardImport', { jobId }),
-      saveDroppedFiles: (files: File[], tagId: number | null) =>
+      saveDroppedFiles: (files: File[], boardId: number | null) =>
         invoke('externalImportSaveDroppedFiles', {
           // Files dragged from a browser have no path on disk.
           paths: files.map((file) => webUtils.getPathForFile(file)).filter(Boolean),
-          tagId,
+          boardId,
         }),
       onProgress: (callback: (progress: ExternalImportProgress) => void) =>
         subscribeEvent('externalImportProgress', callback),

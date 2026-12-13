@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { Image, TagSuggestion } from 'shared';
+import type { Image, BoardSuggestion } from 'shared';
 import { AddToBoardButton } from './AddToBoardButton';
 import { LinkPreviewCard } from './LinkPreviewCard';
 import {
@@ -22,14 +22,14 @@ interface MetadataEditorFormSectionProps {
   description: string;
   location: string;
   savedWebsiteLink: string | null;
-  suggestions: TagSuggestion[];
+  suggestions: BoardSuggestion[];
   websiteLink: string;
-  onAcceptSuggestion: (suggestion: TagSuggestion) => void | Promise<void>;
+  onAcceptSuggestion: (suggestion: BoardSuggestion) => void | Promise<void>;
   onChangeDate: (value: string) => void;
   onChangeDescription: (value: string) => void;
   onChangeLocation: (value: string) => void;
   onChangeWebsiteLink: (value: string) => void;
-  onDismissSuggestion: (suggestion: TagSuggestion) => void;
+  onDismissSuggestion: (suggestion: BoardSuggestion) => void;
 }
 
 export function MetadataEditorFormSection({
@@ -50,7 +50,7 @@ export function MetadataEditorFormSection({
   return (
     <div className="space-y-4 mb-6">
       <MetadataField icon={<BoardsIcon className="w-3.5 h-3.5" />} label="Boards">
-        <AddToBoardButton imageId={image.id} imageTags={image.tags || []} />
+        <AddToBoardButton imageId={image.id} imageBoards={image.boards || []} />
       </MetadataField>
 
       {suggestions.length > 0 && (
@@ -58,11 +58,11 @@ export function MetadataEditorFormSection({
           <div className="flex flex-wrap gap-1.5">
             {suggestions.map((suggestion) => (
               <span
-                key={suggestion.tagId}
+                key={suggestion.boardId}
                 className="group inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium border border-dashed border-ink/30 text-ink rounded-full bg-lavender/20 transition-colors"
                 style={{ opacity: 0.5 + suggestion.confidence * 0.5 }}
               >
-                {suggestion.tagName}
+                {suggestion.boardName}
                 <button
                   onClick={() => void onAcceptSuggestion(suggestion)}
                   className="w-6 h-6 flex items-center justify-center rounded-full text-ink/60 hover:text-ink hover:bg-lavender/30 transition-colors"

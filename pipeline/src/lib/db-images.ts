@@ -7,11 +7,11 @@ import {
   type OriginKind,
   type PaletteColor,
   parseOptionalJson,
-  type Tag,
+  type BoardRecord,
 } from 'shared';
 import { sqlPath } from './db-path-sql';
 import { visibleImageSql } from './db-visibility';
-import type { DatabaseTagRepository } from './db-tags';
+import type { DatabaseBoardRepository } from './db-boards';
 
 // `path.resolve` owns native paths; use win32 normalization as well so
 // cross-platform callers and stored Windows libraries keep the shared
@@ -20,7 +20,7 @@ function normalizeLookupPath(filePath: string): string {
   return path.win32.isAbsolute(filePath) ? path.win32.normalize(filePath) : path.resolve(filePath);
 }
 
-interface ImageDbRow extends Omit<Image, 'embedded' | 'palette' | 'tags'> {
+interface ImageDbRow extends Omit<Image, 'embedded' | 'palette' | 'boards'> {
   palette_json: string | null;
   embedded: number;
 }
@@ -53,7 +53,7 @@ export interface ImageSetFilter {
   includeHidden?: boolean;
   favorites?: boolean;
   folderId?: number;
-  tags?: string[];
+  boards?: string[];
   origin?: { kind?: OriginKind; domain?: string };
   dateRange?: { start?: string | null; end?: string | null };
 }
@@ -61,7 +61,7 @@ export interface ImageSetFilter {
 export class DatabaseImageRepository {
   constructor(
     private readonly db: Database.Database,
-    private readonly tags: DatabaseTagRepository,
+    private readonly boards: DatabaseBoardRepository,
     private readonly vecLoaded: boolean,
   ) {}
 
@@ -249,14 +249,14 @@ export class DatabaseImageRepository {
       params.push(filter.folderId);
     }
 
-    if (filter.tags && filter.tags.length > 0) {
-      const placeholders = filter.tags.map(() => '?').join(',');
+    if (filter.boards && filter.boards.length > 0) {
+      const placeholders = filter.boards.map(() => '?').join(',');
       where.push(
         `(SELECT COUNT(DISTINCT t.id)
             FROM image_tags it JOIN tags t ON it.tag_id = t.id
             WHERE it.image_id = i.id AND t.name IN (${placeholders})) = ?`,
       );
-      params.push(...filter.tags, filter.tags.length);
+      params.push(...filter.boards, filter.boards.length);
     }
 
     if (filter.origin?.kind) {
@@ -317,7 +317,7 @@ export class DatabaseImageRepository {
         ...rest,
         embedded: !!embedded,
         palette: parseOptionalJson<PaletteColor[]>(paletteJson),
-        tags: this.tags.getImageTags(id) as Tag[],
+        boards: this.boards.getImageBoards(id) as BoardRecord[],
       });
     }
 
@@ -339,7 +339,7 @@ export class DatabaseImageRepository {
       ...rest,
       embedded: !!embedded,
       palette: parseOptionalJson<PaletteColor[]>(paletteJson),
-      tags: this.tags.getImageTags(imageId) as Tag[],
+      boards: this.boards.getImageBoards(imageId) as BoardRecord[],
     };
   }
 

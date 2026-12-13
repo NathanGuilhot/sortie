@@ -521,7 +521,7 @@ function EraseConfirmation({
   return (
     <div className="mt-1">
       <p className="text-sm leading-relaxed text-gray-700 [text-wrap:pretty]">
-        This erases everything Sortie knows about your images, including tags, favorites, boards and
+        This erases everything Sortie knows about your images, including favorites, boards and
         watched folders, plus your settings and cached previews. Your image files stay on disk.
         Sortie then reloads on its welcome screen.{' '}
         <span className="font-medium text-ink">This can't be undone.</span>

@@ -10,7 +10,7 @@ function resetUiStore() {
   useUIStore.setState({
     searchQuery: '',
     dateRange: { start: null, end: null },
-    tagFilters: [],
+    boardFilters: [],
     showHidden: false,
     showFavoritesOnly: false,
     folderFilter: null,

@@ -6,8 +6,7 @@ import type {
   Query,
   ImagePage,
   SearchResult,
-  TagSuggestion,
-  TagWithCount,
+  BoardSuggestion,
 } from '../types';
 import { IPC_CHANNELS } from '../ipc-channels';
 import type { SortieImageMetadataUpdate } from './common';
@@ -22,7 +21,6 @@ export interface ImageApi {
   getEmbedderStatus: () => Promise<EmbedderStatus>;
   onEmbedderStatus: (callback: (status: EmbedderStatus) => void) => () => void;
   findSimilarImages: (imageId: number, limit?: number) => Promise<SearchResult[]>;
-  getTagsWithCounts: () => Promise<TagWithCount[]>;
   getOriginFacets: () => Promise<OriginFacets>;
   onOriginBackfillComplete: (callback: (result: { filled: number }) => void) => () => void;
   hideImage: (imageId: number) => Promise<{ success: boolean }>;
@@ -32,8 +30,8 @@ export interface ImageApi {
   ) => Promise<{ success: boolean }>;
   getLinkPreview: (url: string) => Promise<LinkPreview | null>;
   fetchLinkPreview: (url: string) => Promise<LinkPreview>;
-  getSuggestions: (imageIds: number[]) => Promise<TagSuggestion[]>;
-  dismissSuggestion: (imageId: number, tagId: number) => Promise<{ success: boolean }>;
+  getSuggestions: (imageIds: number[]) => Promise<BoardSuggestion[]>;
+  dismissSuggestion: (imageId: number, boardId: number) => Promise<{ success: boolean }>;
   recomputeEmbedding: (imageId: number) => Promise<{ success: boolean }>;
 }
 
@@ -56,7 +54,6 @@ export const imageInvokeChannels = {
   queryImages: IPC_CHANNELS.queryImages,
   getEmbedderStatus: IPC_CHANNELS.getEmbedderStatus,
   findSimilarImages: IPC_CHANNELS.findSimilarImages,
-  getTagsWithCounts: IPC_CHANNELS.getTagsWithCounts,
   getOriginFacets: IPC_CHANNELS.getOriginFacets,
   hideImage: IPC_CHANNELS.hideImage,
   updateImageMetadata: IPC_CHANNELS.updateImageMetadata,
@@ -76,14 +73,13 @@ export interface ImageInvokeArgsByKey {
   queryImages: Query;
   getEmbedderStatus: undefined;
   findSimilarImages: { imageId: number; limit?: number };
-  getTagsWithCounts: undefined;
   getOriginFacets: undefined;
   hideImage: { imageId: number };
   updateImageMetadata: { imageId: number; metadata: SortieImageMetadataUpdate };
   getLinkPreview: { url: string };
   fetchLinkPreview: { url: string };
   getSuggestions: { imageIds: number[] };
-  dismissSuggestion: { imageId: number; tagId: number };
+  dismissSuggestion: { imageId: number; boardId: number };
   recomputeEmbedding: { imageId: number };
 }
 
@@ -96,13 +92,12 @@ export interface ImageInvokeResultByKey {
   queryImages: ImagePage<SearchResult>;
   getEmbedderStatus: EmbedderStatus;
   findSimilarImages: SearchResult[];
-  getTagsWithCounts: TagWithCount[];
   getOriginFacets: OriginFacets;
   hideImage: { success: boolean };
   updateImageMetadata: { success: boolean };
   getLinkPreview: LinkPreview | null;
   fetchLinkPreview: LinkPreview;
-  getSuggestions: TagSuggestion[];
+  getSuggestions: BoardSuggestion[];
   dismissSuggestion: { success: boolean };
   recomputeEmbedding: { success: boolean };
 }

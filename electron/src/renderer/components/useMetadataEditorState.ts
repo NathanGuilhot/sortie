@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { Image, TagSuggestion } from 'shared';
+import type { Image, BoardSuggestion } from 'shared';
 import { useBoardStore } from '../stores/boardStore';
 import { useFolderStore } from '../stores/folderStore';
 import { useImageStore } from '../stores/imageStore';
@@ -34,7 +34,7 @@ export function useMetadataEditorState({ image }: UseMetadataEditorStateArgs) {
   const [embeddingStatus, setEmbeddingStatus] = useState<'idle' | 'loading' | 'success' | 'error'>(
     'idle',
   );
-  const [suggestions, setSuggestions] = useState<TagSuggestion[]>([]);
+  const [suggestions, setSuggestions] = useState<BoardSuggestion[]>([]);
 
   useEffect(() => {
     setEmbeddingStatus('idle');
@@ -181,19 +181,19 @@ export function useMetadataEditorState({ image }: UseMetadataEditorStateArgs) {
     }
   };
 
-  const handleAcceptSuggestion = async (suggestion: TagSuggestion) => {
+  const handleAcceptSuggestion = async (suggestion: BoardSuggestion) => {
     if (!image) return;
 
-    await addToBoard(image.id, suggestion.tagId);
-    setSuggestions((current) => current.filter((item) => item.tagId !== suggestion.tagId));
+    await addToBoard(image.id, suggestion.boardId);
+    setSuggestions((current) => current.filter((item) => item.boardId !== suggestion.boardId));
     void fetchBoards();
   };
 
-  const handleDismissSuggestion = (suggestion: TagSuggestion) => {
+  const handleDismissSuggestion = (suggestion: BoardSuggestion) => {
     if (!image) return;
 
-    void window.sortieAPI.dismissSuggestion(image.id, suggestion.tagId);
-    setSuggestions((current) => current.filter((item) => item.tagId !== suggestion.tagId));
+    void window.sortieAPI.dismissSuggestion(image.id, suggestion.boardId);
+    setSuggestions((current) => current.filter((item) => item.boardId !== suggestion.boardId));
   };
 
   return {

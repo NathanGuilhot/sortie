@@ -2,7 +2,7 @@ import { hasSearchText, parseSearchText, type OriginKind } from 'shared';
 import { ORIGIN_KIND_LABELS } from '../originLabels';
 import { useImageStore } from '../../stores/imageStore';
 import { useUIStore, type OriginFilter } from '../../stores/uiStore';
-import { TagInput } from '../TagInput';
+import { BoardInput } from '../BoardInput';
 import { PaletteSearchPicker } from '../PaletteSearchPicker';
 import { FavoritesFilterToggle, FilterField, filterInputClass } from './FilterControls';
 import { useSearchFilterData } from './useSearchFilterData';
@@ -34,10 +34,10 @@ export function SearchBarAdvancedFilters({ showDivider }: { showDivider: boolean
     setRecentlyAdded,
     setShowFavoritesOnly,
     setShowHidden,
-    setTagFilters,
+    setBoardFilters,
     showFavoritesOnly,
     showHidden,
-    tagFilters,
+    boardFilters,
   } = useUIStore();
   const { folders, origins } = useSearchFilterData();
   const hasImageQuery = useImageStore((state) => state.activeImageQuery !== null);
@@ -103,7 +103,11 @@ export function SearchBarAdvancedFilters({ showDivider }: { showDivider: boolean
       )}
 
       <FilterField label="Filter by board">
-        <TagInput selectedTags={tagFilters} onChange={setTagFilters} placeholder="Add boards..." />
+        <BoardInput
+          selectedBoards={boardFilters}
+          onChange={setBoardFilters}
+          placeholder="Add boards..."
+        />
       </FilterField>
 
       <FilterField label="Filter by color">

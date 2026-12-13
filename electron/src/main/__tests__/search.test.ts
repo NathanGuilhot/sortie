@@ -376,7 +376,7 @@ describe('DatabaseSearchService filters in every search mode', () => {
   const filtersFor = (folderId: number): Record<string, Query> => ({
     favorites: { favorites: true },
     folder: { folderId },
-    board: { tags: ['cats'] },
+    board: { boards: ['cats'] },
     'origin kind': { origin: { kind: 'downloaded' } },
     'origin domain': { origin: { domain: 'tumblr.com' } },
     'date range': { dateRange: inRange },
@@ -470,7 +470,7 @@ describe('DatabaseSearchService filters in every search mode', () => {
         ...modes[mode],
         favorites: true,
         folderId,
-        tags: ['cats'],
+        boards: ['cats'],
         origin: { kind: 'downloaded', domain: 'tumblr.com' },
         dateRange: inRange,
         palette: [RED],

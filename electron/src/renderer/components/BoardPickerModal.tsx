@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Fuse from 'fuse.js';
-import type { Board, TagSuggestion } from 'shared';
+import type { Board, BoardSuggestion } from 'shared';
 import { useBoardStore } from '../stores/boardStore';
 import { BoardCover } from './BoardCover';
 import { SparkleIcon, XIcon, PlusIcon, CheckIcon } from './icons';
@@ -29,7 +29,9 @@ export function BoardPickerModal({
   const [creating, setCreating] = useState(false);
   const suggestForKey = suggestForImageIds?.join(',') ?? '';
   // null while loading: the boards wait for it so cards don't shift under the cursor.
-  const [suggestions, setSuggestions] = useState<TagSuggestion[] | null>(suggestForKey ? null : []);
+  const [suggestions, setSuggestions] = useState<BoardSuggestion[] | null>(
+    suggestForKey ? null : [],
+  );
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -43,7 +45,7 @@ export function BoardPickerModal({
     let cancelled = false;
     void window.sortieAPI
       .getSuggestions(suggestForKey.split(',').map(Number))
-      .catch((): TagSuggestion[] => [])
+      .catch((): BoardSuggestion[] => [])
       .then((next) => {
         if (!cancelled) setSuggestions(next);
       });
@@ -80,7 +82,7 @@ export function BoardPickerModal({
   const trimmed = query.trim();
   const suggestedBoards = trimmed
     ? []
-    : (suggestions ?? []).flatMap((s) => boards.find((board) => board.id === s.tagId) ?? []);
+    : (suggestions ?? []).flatMap((s) => boards.find((board) => board.id === s.boardId) ?? []);
   const otherBoards = filtered.filter((board) => !suggestedBoards.includes(board));
   const exactMatch = trimmed
     ? boards.find((b) => b.name.toLowerCase() === trimmed.toLowerCase())

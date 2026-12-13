@@ -1,14 +1,10 @@
 import type { Image, OriginKind } from './images';
 
-export interface Tag {
+export interface BoardRecord {
   id: number;
   name: string;
   color: string;
   created_at: string;
-}
-
-export interface TagWithCount extends Tag {
-  usage_count: number;
 }
 
 export interface Board {
@@ -49,9 +45,9 @@ export interface ImageSuggestion {
   confidence: number;
 }
 
-export interface TagSuggestion {
-  tagId: number;
-  tagName: string;
+export interface BoardSuggestion {
+  boardId: number;
+  boardName: string;
   confidence: number;
   source: 'cluster' | 'similarity';
 }
@@ -99,7 +95,7 @@ export interface Query {
   text?: string;
   imageBytes?: Uint8Array;
   folderId?: number;
-  tags?: string[];
+  boards?: string[];
   palette?: string[];
   favorites?: boolean;
   includeHidden?: boolean;

@@ -1,4 +1,4 @@
-import type { Tag } from './organization';
+import type { BoardRecord } from './organization';
 import type { OcrSearchMatch } from './ocr';
 
 // `unknown` means examined without evidence; NULL means not examined yet.
@@ -64,7 +64,7 @@ export interface Image {
   origin_kind?: OriginKind | null;
   origin_domain?: string | null;
   origin_at?: string | null;
-  tags?: Tag[];
+  boards?: BoardRecord[];
   palette?: PaletteColor[] | null;
 }
 
@@ -87,7 +87,7 @@ export interface LinkPreview {
 
 export type SearchResult = Image & {
   distance?: number;
-  tags?: Tag[];
+  boards?: BoardRecord[];
   ocrMatch?: OcrSearchMatch;
 };
 
