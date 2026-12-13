@@ -61,10 +61,6 @@ export class DatabaseTagRepository {
       .run(imageId, tagId);
   }
 
-  getAllTags(): TagDbRow[] {
-    return this.db.prepare('SELECT * FROM tags').all() as TagDbRow[];
-  }
-
   getTagsWithCounts(): Array<TagDbRow & { usage_count: number }> {
     return this.db
       .prepare(
@@ -80,10 +76,6 @@ export class DatabaseTagRepository {
 
   renameTag(tagId: number, name: string): void {
     this.db.prepare('UPDATE tags SET name = ? WHERE id = ?').run(name, tagId);
-  }
-
-  setTagColor(tagId: number, color: string): void {
-    this.db.prepare('UPDATE tags SET color = ? WHERE id = ?').run(color, tagId);
   }
 
   deleteTag(tagId: number): void {

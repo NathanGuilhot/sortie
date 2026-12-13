@@ -11,7 +11,6 @@ export function createFolderApi(): Pick<
   | 'watchFolder'
   | 'unwatchFolder'
   | 'suggestDefaultPhotoFolder'
-  | 'recheckFolderAvailability'
   | 'onFolderAvailability'
 > {
   return {
@@ -23,8 +22,6 @@ export function createFolderApi(): Pick<
     watchFolder: (path: string) => invokeWithPath('watchFolder', path),
     unwatchFolder: (path: string) => invokeWithPath('unwatchFolder', path),
     suggestDefaultPhotoFolder: () => invokeNone('suggestDefaultPhotoFolder'),
-    recheckFolderAvailability: (folderPath?: string) =>
-      invoke('recheckFolderAvailability', { path: folderPath }),
     onFolderAvailability: (callback: (change: FolderAvailabilityChange) => void) =>
       subscribeEvent('folderAvailabilityChanged', callback),
   };

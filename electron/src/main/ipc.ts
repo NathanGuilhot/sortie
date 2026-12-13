@@ -16,13 +16,11 @@ export function setupIpcHandlers(
   watcherService: WatcherService,
   availabilityMonitor: FolderAvailabilityMonitor,
   externalImportService: ExternalImportService,
-  dbPath: string,
 ) {
   const context = {
     dbService,
     watcherService,
     availabilityMonitor,
-    dbPath,
     bulkImportJobs: new Map<string, AbortController>(),
     externalImportService,
   };

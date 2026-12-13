@@ -21,7 +21,6 @@ export interface BoardExportProgress {
 
 export const IPC_EVENT_CHANNELS = {
   embedderStatus: 'embedder-status',
-  paletteProgress: 'palette-progress',
   hashProgress: 'hash-progress',
   scanProgress: 'scan-progress',
   folderAvailabilityChanged: 'folder-availability-changed',
@@ -40,7 +39,6 @@ export type EventKey = keyof typeof IPC_EVENT_CHANNELS;
 
 export interface EventPayloadByKey {
   embedderStatus: EmbedderStatus;
-  paletteProgress: OperationProgress;
   hashProgress: OperationProgress;
   scanProgress: OperationProgress;
   folderAvailabilityChanged: FolderAvailabilityChange;

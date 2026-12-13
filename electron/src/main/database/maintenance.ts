@@ -1,6 +1,6 @@
 import type { ClipEmbedder, DatabaseManager } from 'pipeline';
 import { classifyOrigin, createProvenanceReader, extractExif, extractPalette } from 'pipeline';
-import { mostSpecificFolderForPath, type BackfillExifResult } from 'shared';
+import { mostSpecificFolderForPath } from 'shared';
 import fs from 'fs/promises';
 import path from 'path';
 import type { FileDeletionError } from '../database';
@@ -22,45 +22,6 @@ export class DatabaseMaintenanceService {
   async resetDatabase(): Promise<void> {
     this.deps.requireDb().resetAllData();
     this.deps.invalidateImageCache();
-  }
-
-  async backfillExifData(signal?: AbortSignal): Promise<BackfillExifResult> {
-    const db = this.deps.requireDb();
-
-    console.log('[migration] backfilling camera EXIF data...');
-    const rows = db.images.listImagesMissingCameraExif();
-
-    let filled = 0;
-    let cancelled = false;
-    for (const row of rows) {
-      if (signal?.aborted) {
-        cancelled = true;
-        break;
-      }
-
-      try {
-        const exif = await extractExif(row.file_path);
-        if (
-          exif.cameraMake ||
-          exif.cameraModel ||
-          exif.aperture ||
-          exif.iso ||
-          exif.exposureTime ||
-          exif.focalLength
-        ) {
-          db.images.updateImageCameraExif(row.id, exif);
-          filled++;
-        }
-      } catch (error) {
-        console.warn(`Failed to backfill EXIF for ${row.file_path}:`, error);
-      }
-    }
-
-    this.deps.invalidateImageCache();
-    console.log(
-      `[migration] backfilled EXIF for ${filled}/${rows.length} images${cancelled ? ' (cancelled)' : ''}`,
-    );
-    return { filled, cancelled };
   }
 
   // Group by folder to reuse each Spotlight prefilter.
@@ -129,16 +90,6 @@ export class DatabaseMaintenanceService {
 
     const embedding = await this.deps.getEmbedder().embedImage(filePath);
     db.vectors.insertEmbedding(imageId, embedding);
-    this.deps.invalidateImageCache();
-  }
-
-  async recomputePalette(imageId: number): Promise<void> {
-    const db = this.deps.requireDb();
-    const filePath = db.images.getImagePath(imageId);
-    if (!filePath) throw new Error(`Image ${imageId} not found`);
-
-    const palette = await extractPalette(filePath);
-    db.palettes.insertPalette(imageId, palette);
     this.deps.invalidateImageCache();
   }
 

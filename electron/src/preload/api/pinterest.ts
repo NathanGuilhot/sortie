@@ -9,7 +9,7 @@ import type {
   PinterestTarget,
   SortieAPI,
 } from 'shared';
-import { invoke, invokeNone, subscribeEvent } from '../helpers';
+import { invoke, subscribeEvent } from '../helpers';
 
 export function createPinterestApi(): Pick<SortieAPI, 'pinterest'> {
   return {
@@ -32,8 +32,6 @@ export function createPinterestApi(): Pick<SortieAPI, 'pinterest'> {
         subscribeEvent('pinterestBulkImportProgress', callback),
       onBulkImportComplete: (callback: (summary: PinterestBulkImportSummary) => void) =>
         subscribeEvent('pinterestBulkImportComplete', callback),
-      revealImportFolder: () => invokeNone('pinterestRevealImportFolder'),
-      getImportFolder: () => invokeNone('pinterestGetImportFolder'),
     },
   };
 }

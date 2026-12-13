@@ -58,8 +58,6 @@ export interface PinterestApi {
     cancelBulkImport: (jobId: string) => Promise<PinterestBulkImportCancelResponse>;
     onBulkImportProgress: (callback: (progress: PinterestBulkImportProgress) => void) => () => void;
     onBulkImportComplete: (callback: (summary: PinterestBulkImportSummary) => void) => () => void;
-    revealImportFolder: () => Promise<{ success: boolean }>;
-    getImportFolder: () => Promise<string>;
   };
 }
 
@@ -69,8 +67,6 @@ export const pinterestInvokeChannels = {
   pinterestImportPin: IPC_CHANNELS.pinterest.importPin,
   pinterestStartBulkImport: IPC_CHANNELS.pinterest.startBulkImport,
   pinterestCancelBulkImport: IPC_CHANNELS.pinterest.cancelBulkImport,
-  pinterestRevealImportFolder: IPC_CHANNELS.pinterest.revealImportFolder,
-  pinterestGetImportFolder: IPC_CHANNELS.pinterest.getImportFolder,
 } as const;
 
 export interface PinterestInvokeArgsByKey {
@@ -83,8 +79,6 @@ export interface PinterestInvokeArgsByKey {
     hideAiGenerated: boolean;
   };
   pinterestCancelBulkImport: { jobId: string };
-  pinterestRevealImportFolder: undefined;
-  pinterestGetImportFolder: undefined;
 }
 
 export interface PinterestInvokeResultByKey {
@@ -93,6 +87,4 @@ export interface PinterestInvokeResultByKey {
   pinterestImportPin: PinterestImportResponse;
   pinterestStartBulkImport: PinterestBulkImportStartResponse;
   pinterestCancelBulkImport: PinterestBulkImportCancelResponse;
-  pinterestRevealImportFolder: { success: boolean };
-  pinterestGetImportFolder: string;
 }

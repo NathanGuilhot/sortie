@@ -124,11 +124,6 @@ export class DatabaseImagesService {
     this.invalidateImageCache();
   }
 
-  async updateImageTags(imageId: number, tagNames: string[]): Promise<void> {
-    this.deps.requireDb().tags.setUserTags(imageId, tagNames);
-    this.invalidateMetadataCaches();
-  }
-
   async updateImageMetadata(
     imageId: number,
     metadata: {
@@ -162,10 +157,6 @@ export class DatabaseImagesService {
     const preview = await fetchLinkPreview(url);
     this.deps.requireDb().images.saveLinkPreview(hashUrl(preview.url), preview);
     return preview;
-  }
-
-  async getAllTags(): Promise<Tag[]> {
-    return this.deps.requireDb().tags.getAllTags() as Tag[];
   }
 
   async getOriginFacets(): Promise<OriginFacets> {

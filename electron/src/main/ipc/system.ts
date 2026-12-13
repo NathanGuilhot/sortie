@@ -45,11 +45,7 @@ async function countImagesRecursive(root: string, cap: number): Promise<number> 
   return count;
 }
 
-export function registerSystemHandlers({
-  dbService,
-  availabilityMonitor,
-  dbPath,
-}: MainIpcContext): void {
+export function registerSystemHandlers({ dbService }: MainIpcContext): void {
   const userDataPath = app.getPath('userData');
 
   handleInvoke('pickFolder', async (event) => {
@@ -94,15 +90,6 @@ export function registerSystemHandlers({
     return { path: picturesPath, exists, approxImageCount, capped };
   });
 
-  handleInvoke('recheckFolderAvailability', async (_event, args) => {
-    const changes = await availabilityMonitor.checkNow(args?.path);
-    return { changes };
-  });
-
-  handleInvoke('getDatabasePath', async () => {
-    return dbPath;
-  });
-
   handleInvoke('prepareImageDrag', async (_event, { filePath }) => {
     if (!dbService.images.isKnownImagePath(filePath)) return { success: false };
     void prepareDrag(userDataPath, filePath);
@@ -126,10 +113,6 @@ export function registerSystemHandlers({
   handleInvoke('appCheckForUpdate', () => checkForUpdate());
 
   handleInvoke('appIsItchInstall', () => isItchInstall());
-
-  handleInvoke('appShowAboutPanel', () => {
-    app.showAboutPanel();
-  });
 
   handleInvoke('appOpenExternal', async (_event, { url }) => {
     if (!/^https?:\/\//i.test(url)) {

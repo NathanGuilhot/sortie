@@ -1,8 +1,6 @@
-import { shell } from 'electron';
-import fs from 'fs';
 import { randomUUID } from 'crypto';
 import { type PinterestErrorCode } from 'shared';
-import { getImportFolder, importPin } from '../pinterest/import';
+import { importPin } from '../pinterest/import';
 import { bulkImportBoard } from '../pinterest/bulkImport';
 import {
   PinterestAPIError,
@@ -94,13 +92,4 @@ export function registerPinterestHandlers({ dbService, bulkImportJobs }: MainIpc
     controller.abort();
     return { ok: true as const };
   });
-
-  handleInvoke('pinterestRevealImportFolder', async () => {
-    const dir = getImportFolder();
-    fs.mkdirSync(dir, { recursive: true });
-    await shell.openPath(dir);
-    return { success: true };
-  });
-
-  handleInvoke('pinterestGetImportFolder', () => getImportFolder());
 }

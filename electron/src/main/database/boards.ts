@@ -58,8 +58,8 @@ export class DatabaseBoardsService {
     this.deps.invalidateMetadataCaches();
   }
 
-  async createBoard(name: string, color?: string): Promise<Board> {
-    const board = this.deps.requireDb().boards.createBoard(name, color);
+  async createBoard(name: string): Promise<Board> {
+    const board = this.deps.requireDb().boards.createBoard(name);
     return {
       ...board,
       image_count: 0,
@@ -74,10 +74,6 @@ export class DatabaseBoardsService {
     if (!trimmed) throw new Error('Board name cannot be empty');
     this.deps.requireDb().tags.renameTag(tagId, trimmed);
     this.deps.invalidateMetadataCaches();
-  }
-
-  async setBoardColor(tagId: number, color: string): Promise<void> {
-    this.deps.requireDb().tags.setTagColor(tagId, color);
   }
 
   async deleteBoard(tagId: number): Promise<void> {

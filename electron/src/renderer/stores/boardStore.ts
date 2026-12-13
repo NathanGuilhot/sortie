@@ -9,9 +9,8 @@ interface BoardStore {
   error: string | null;
   setError: (error: string | null) => void;
   fetchBoards: () => Promise<void>;
-  createBoard: (name: string, color?: string) => Promise<Board>;
+  createBoard: (name: string) => Promise<Board>;
   renameBoard: (id: number, name: string) => Promise<void>;
-  setBoardColor: (id: number, color: string) => Promise<void>;
   deleteBoard: (id: number) => Promise<void>;
 }
 
@@ -31,9 +30,9 @@ export const useBoardStore = create<BoardStore>((set) => ({
       set({ error: message, loading: false });
     }
   },
-  createBoard: async (name, color) => {
+  createBoard: async (name) => {
     try {
-      const board = await window.sortieAPI.boards.create(name, color);
+      const board = await window.sortieAPI.boards.create(name);
       set((state) => ({ boards: [...state.boards, board] }));
       await invalidateCollections();
       return board;
@@ -48,18 +47,6 @@ export const useBoardStore = create<BoardStore>((set) => ({
       await window.sortieAPI.boards.rename(id, name);
       set((state) => ({
         boards: state.boards.map((b) => (b.id === id ? { ...b, name } : b)),
-      }));
-      await invalidateCollections();
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : String(error);
-      set({ error: message });
-    }
-  },
-  setBoardColor: async (id, color) => {
-    try {
-      await window.sortieAPI.boards.setColor(id, color);
-      set((state) => ({
-        boards: state.boards.map((b) => (b.id === id ? { ...b, color } : b)),
       }));
       await invalidateCollections();
     } catch (error: unknown) {

@@ -12,7 +12,7 @@ const USER_AGENT =
 const DOWNLOAD_TIMEOUT_MS = 20_000;
 const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
 
-export function getImportFolder(): string {
+function getImportFolder(): string {
   return path.join(app.getPath('pictures'), 'Sortie', 'Imports');
 }
 

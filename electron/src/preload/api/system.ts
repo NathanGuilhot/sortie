@@ -7,7 +7,6 @@ export function createSystemApi(): Pick<
   | 'copyImageToClipboard'
   | 'prepareImageDrag'
   | 'startImageDrag'
-  | 'getDatabasePath'
   | 'pickFolder'
   | 'settings'
   | 'app'
@@ -17,7 +16,6 @@ export function createSystemApi(): Pick<
     copyImageToClipboard: (filePath: string) => invoke('copyImageToClipboard', { filePath }),
     prepareImageDrag: (filePath: string) => invoke('prepareImageDrag', { filePath }),
     startImageDrag: (filePath: string) => invoke('startImageDrag', { filePath }),
-    getDatabasePath: () => invokeNone('getDatabasePath'),
     pickFolder: () => invokeNone('pickFolder'),
     settings: {
       get: (key) => invoke('settingsGet', { key }),
@@ -26,7 +24,6 @@ export function createSystemApi(): Pick<
     app: {
       getVersion: () => invokeNone('appGetVersion'),
       openExternal: (url: string) => invokeWithUrl('appOpenExternal', url),
-      showAboutPanel: () => invokeNone('appShowAboutPanel'),
       checkForUpdate: () => invokeNone('appCheckForUpdate'),
       isItchInstall: () => invokeNone('appIsItchInstall'),
       onShowAbout: (callback: () => void) => subscribeEvent('showAbout', () => callback()),

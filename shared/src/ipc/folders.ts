@@ -14,9 +14,6 @@ export interface FolderApi {
   watchFolder: (path: string) => Promise<{ watching: boolean }>;
   unwatchFolder: (path: string) => Promise<{ watching: boolean }>;
   suggestDefaultPhotoFolder: () => Promise<SuggestDefaultPhotoFolderResult>;
-  recheckFolderAvailability: (
-    folderPath?: string,
-  ) => Promise<{ changes: FolderAvailabilityChange[] }>;
   onFolderAvailability: (callback: (change: FolderAvailabilityChange) => void) => () => void;
 }
 
@@ -29,7 +26,6 @@ export const folderInvokeChannels = {
   watchFolder: IPC_CHANNELS.watchFolder,
   unwatchFolder: IPC_CHANNELS.unwatchFolder,
   suggestDefaultPhotoFolder: IPC_CHANNELS.suggestDefaultPhotoFolder,
-  recheckFolderAvailability: IPC_CHANNELS.recheckFolderAvailability,
 } as const;
 
 export interface FolderInvokeArgsByKey {
@@ -41,7 +37,6 @@ export interface FolderInvokeArgsByKey {
   watchFolder: { path: string };
   unwatchFolder: { path: string };
   suggestDefaultPhotoFolder: undefined;
-  recheckFolderAvailability: { path?: string } | undefined;
 }
 
 export interface FolderInvokeResultByKey {
@@ -53,5 +48,4 @@ export interface FolderInvokeResultByKey {
   watchFolder: { watching: boolean };
   unwatchFolder: { watching: boolean };
   suggestDefaultPhotoFolder: SuggestDefaultPhotoFolderResult;
-  recheckFolderAvailability: { changes: FolderAvailabilityChange[] };
 }

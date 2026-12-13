@@ -10,11 +10,9 @@ export function createImageApi(): Pick<
   | 'getEmbedderStatus'
   | 'onEmbedderStatus'
   | 'findSimilarImages'
-  | 'getAllTags'
   | 'getTagsWithCounts'
   | 'getOriginFacets'
   | 'onOriginBackfillComplete'
-  | 'updateImageTags'
   | 'hideImage'
   | 'updateImageMetadata'
   | 'getLinkPreview'
@@ -22,7 +20,6 @@ export function createImageApi(): Pick<
   | 'getSuggestions'
   | 'dismissSuggestion'
   | 'recomputeEmbedding'
-  | 'recomputePalette'
   | 'getImageEditEligibility'
   | 'applyImageEdit'
 > {
@@ -38,12 +35,9 @@ export function createImageApi(): Pick<
       subscribeEvent('embedderStatus', callback),
     findSimilarImages: (imageId: number, limit?: number) =>
       invoke('findSimilarImages', { imageId, limit }),
-    getAllTags: () => invokeNone('getAllTags'),
     getTagsWithCounts: () => invokeNone('getTagsWithCounts'),
     getOriginFacets: () => invokeNone('getOriginFacets'),
     onOriginBackfillComplete: (callback) => subscribeEvent('originBackfillComplete', callback),
-    updateImageTags: (imageId: number, tags: string[]) =>
-      invoke('updateImageTags', { imageId, tags }),
     hideImage: (imageId: number) => invokeWithImageId('hideImage', imageId),
     updateImageMetadata: (imageId, metadata) =>
       invoke('updateImageMetadata', { imageId, metadata }),
@@ -53,6 +47,5 @@ export function createImageApi(): Pick<
     dismissSuggestion: (imageId: number, tagId: number) =>
       invoke('dismissSuggestion', { imageId, tagId }),
     recomputeEmbedding: (imageId: number) => invokeWithImageId('recomputeEmbedding', imageId),
-    recomputePalette: (imageId: number) => invokeWithImageId('recomputePalette', imageId),
   };
 }

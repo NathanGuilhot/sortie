@@ -6,7 +6,6 @@ export interface SystemApi {
   copyImageToClipboard: (filePath: string) => Promise<{ success: boolean }>;
   prepareImageDrag: (filePath: string) => Promise<{ success: boolean }>;
   startImageDrag: (filePath: string) => Promise<{ success: boolean }>;
-  getDatabasePath: () => Promise<string>;
   pickFolder: () => Promise<string | null>;
   settings: {
     get: (key: AppSettingKey) => Promise<string | null>;
@@ -15,7 +14,6 @@ export interface SystemApi {
   app: {
     getVersion: () => Promise<string>;
     openExternal: (url: string) => Promise<{ success: boolean }>;
-    showAboutPanel: () => Promise<void>;
     checkForUpdate: () => Promise<UpdateCheckResult>;
     /** True when the itch app installed Sortie and delivers its updates. */
     isItchInstall: () => Promise<boolean>;
@@ -28,13 +26,11 @@ export const systemInvokeChannels = {
   copyImageToClipboard: IPC_CHANNELS.copyImageToClipboard,
   prepareImageDrag: IPC_CHANNELS.prepareImageDrag,
   startImageDrag: IPC_CHANNELS.startImageDrag,
-  getDatabasePath: IPC_CHANNELS.getDatabasePath,
   pickFolder: IPC_CHANNELS.pickFolder,
   settingsGet: IPC_CHANNELS.settings.get,
   settingsSet: IPC_CHANNELS.settings.set,
   appGetVersion: IPC_CHANNELS.app.getVersion,
   appOpenExternal: IPC_CHANNELS.app.openExternal,
-  appShowAboutPanel: IPC_CHANNELS.app.showAboutPanel,
   appCheckForUpdate: IPC_CHANNELS.app.checkForUpdate,
   appIsItchInstall: IPC_CHANNELS.app.isItchInstall,
 } as const;
@@ -44,13 +40,11 @@ export interface SystemInvokeArgsByKey {
   copyImageToClipboard: { filePath: string };
   prepareImageDrag: { filePath: string };
   startImageDrag: { filePath: string };
-  getDatabasePath: undefined;
   pickFolder: undefined;
   settingsGet: { key: AppSettingKey };
   settingsSet: { key: AppSettingKey; value: string };
   appGetVersion: undefined;
   appOpenExternal: { url: string };
-  appShowAboutPanel: undefined;
   appCheckForUpdate: undefined;
   appIsItchInstall: undefined;
 }
@@ -60,13 +54,11 @@ export interface SystemInvokeResultByKey {
   copyImageToClipboard: { success: boolean };
   prepareImageDrag: { success: boolean };
   startImageDrag: { success: boolean };
-  getDatabasePath: string;
   pickFolder: string | null;
   settingsGet: string | null;
   settingsSet: { success: boolean };
   appGetVersion: string;
   appOpenExternal: { success: boolean };
-  appShowAboutPanel: void;
   appCheckForUpdate: UpdateCheckResult;
   appIsItchInstall: boolean;
 }

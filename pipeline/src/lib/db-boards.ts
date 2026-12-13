@@ -82,16 +82,16 @@ export class DatabaseBoardRepository {
     this.db.prepare('DELETE FROM image_tags WHERE image_id = ? AND tag_id = ?').run(imageId, tagId);
   }
 
-  createBoard(name: string, color?: string): { id: number; name: string; color: string } {
+  createBoard(name: string): { id: number; name: string; color: string } {
     const trimmed = name.trim();
     if (!trimmed) throw new Error('Board name cannot be empty');
 
     this.db
       .prepare(
-        `INSERT INTO tags (name, category, color) VALUES (?, 'user', COALESCE(?, '${DEFAULT_TAG_COLOR}'))
+        `INSERT INTO tags (name, category, color) VALUES (?, 'user', '${DEFAULT_TAG_COLOR}')
          ON CONFLICT(name) DO UPDATE SET category = COALESCE(tags.category, 'user')`,
       )
-      .run(trimmed, color ?? null);
+      .run(trimmed);
 
     return this.db.prepare('SELECT id, name, color FROM tags WHERE name = ?').get(trimmed) as {
       id: number;

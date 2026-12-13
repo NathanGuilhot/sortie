@@ -246,7 +246,7 @@ async function initializeServices() {
 
   await dbService.runStartupMaintenance();
 
-  setupIpcHandlers(dbService, watcherService, availabilityMonitor, externalImportService, dbPath);
+  setupIpcHandlers(dbService, watcherService, availabilityMonitor, externalImportService);
 
   dbService.onEmbedderStatus((status) => {
     emitToRenderer(mainWindow, 'embedderStatus', status);

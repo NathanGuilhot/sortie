@@ -44,7 +44,6 @@ interface ImageStore {
   setActiveImageQuery: (entry: ActiveImageQuery | null) => void;
   clearImageQuery: () => void;
 
-  updateImageTags: (imageId: number, tags: string[]) => Promise<void>;
   addToBoard: (imageId: number, tagId: number) => Promise<void>;
   removeFromBoard: (imageId: number, tagId: number) => Promise<void>;
   fetchBoardImages: (tagId: number, limit?: number, offset?: number) => Promise<void>;
@@ -227,11 +226,6 @@ export const useImageStore = create<ImageStore>((set, get) => {
       set({ activeImageQuery: null });
     },
 
-    updateImageTags: async (imageId: number, tags: string[]) => {
-      await refreshImageAfterMutation(imageId, async () => {
-        await window.sortieAPI.updateImageTags(imageId, tags);
-      });
-    },
     addToBoard: async (imageId: number, tagId: number) => {
       await refreshImageAfterMutation(imageId, async () => {
         await window.sortieAPI.boards.addImage(imageId, tagId);

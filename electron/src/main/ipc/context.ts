@@ -15,7 +15,6 @@ export interface MainIpcContext {
   dbService: DatabaseService;
   watcherService: WatcherService;
   availabilityMonitor: FolderAvailabilityMonitor;
-  dbPath: string;
   bulkImportJobs: Map<string, AbortController>;
   externalImportService: ExternalImportService;
 }

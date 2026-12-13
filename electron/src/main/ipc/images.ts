@@ -1,6 +1,5 @@
 import type { MainIpcContext } from './context';
-import { handleInvoke, withOperation } from './context';
-import { createThrottledEmitter } from './events';
+import { handleInvoke } from './context';
 import fs from 'fs/promises';
 import { constants as fsConstants } from 'fs';
 import { randomUUID } from 'crypto';
@@ -91,21 +90,12 @@ export function registerImageHandlers({ dbService }: MainIpcContext): void {
     return await dbService.search.findSimilarImages(imageId, limit);
   });
 
-  handleInvoke('getAllTags', async () => {
-    return await dbService.images.getAllTags();
-  });
-
   handleInvoke('getOriginFacets', async () => {
     return await dbService.images.getOriginFacets();
   });
 
   handleInvoke('getTagsWithCounts', async () => {
     return await dbService.images.getTagsWithCounts();
-  });
-
-  handleInvoke('updateImageTags', async (_event, { imageId, tags }) => {
-    await dbService.images.updateImageTags(imageId, tags);
-    return { success: true };
   });
 
   handleInvoke('getSuggestions', async (_event, { imageIds }) => {
@@ -140,32 +130,9 @@ export function registerImageHandlers({ dbService }: MainIpcContext): void {
     return { success: true };
   });
 
-  handleInvoke('recomputePalette', async (_event, { imageId }) => {
-    await dbService.maintenance.recomputePalette(imageId);
-    return { success: true };
-  });
-
-  handleInvoke('computeMissingPalettes', async (event, { opId }) => {
-    const emitter = createThrottledEmitter(event.sender, 'paletteProgress');
-    try {
-      return await withOperation(opId, (signal) =>
-        dbService.maintenance.computeMissingPalettes(
-          (progress) => emitter.emit({ ...progress, opId }),
-          signal,
-        ),
-      );
-    } finally {
-      emitter.flush();
-    }
-  });
-
   handleInvoke('deleteImage', async (_event, { imageId }) => {
     await dbService.maintenance.deleteImage(imageId);
     return { success: true };
-  });
-
-  handleInvoke('backfillExif', async (_event, { opId }) => {
-    return await withOperation(opId, (signal) => dbService.maintenance.backfillExifData(signal));
   });
 }
 

@@ -11,7 +11,6 @@ import {
 } from 'shared';
 import { sqlPath } from './db-path-sql';
 import { visibleImageSql } from './db-visibility';
-import type { ExifData } from './exif';
 import type { DatabaseTagRepository } from './db-tags';
 
 // `path.resolve` owns native paths; use win32 normalization as well so
@@ -433,36 +432,6 @@ export class DatabaseImageRepository {
       .all() as Array<{ domain: string; count: number }>;
 
     return { kinds, domains };
-  }
-
-  listImagesMissingCameraExif(): Array<{ id: number; file_path: string }> {
-    return this.db
-      .prepare(
-        'SELECT id, file_path FROM images WHERE camera_make IS NULL AND camera_model IS NULL',
-      )
-      .all() as Array<{ id: number; file_path: string }>;
-  }
-
-  updateImageCameraExif(
-    imageId: number,
-    exif: Pick<
-      ExifData,
-      'cameraMake' | 'cameraModel' | 'aperture' | 'iso' | 'exposureTime' | 'focalLength'
-    >,
-  ): void {
-    this.db
-      .prepare(
-        `UPDATE images SET camera_make = ?, camera_model = ?, aperture = ?, iso = ?, exposure_time = ?, focal_length = ? WHERE id = ?`,
-      )
-      .run(
-        exif.cameraMake,
-        exif.cameraModel,
-        exif.aperture,
-        exif.iso,
-        exif.exposureTime,
-        exif.focalLength,
-        imageId,
-      );
   }
 
   updateImageMetadata(imageId: number, metadata: DatabaseImageMetadataUpdate): void {

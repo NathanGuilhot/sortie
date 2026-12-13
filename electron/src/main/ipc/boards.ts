@@ -9,10 +9,6 @@ export function registerBoardHandlers({ dbService }: MainIpcContext): void {
     return await dbService.boards.getBoards();
   });
 
-  handleInvoke('boardsGet', async (_event, { tagId }) => {
-    return await dbService.boards.getBoard(tagId);
-  });
-
   handleInvoke('boardsGetImages', async (_event, { tagId, limit, offset }) => {
     return await dbService.boards.getBoardImages(tagId, limit, offset);
   });
@@ -31,27 +27,17 @@ export function registerBoardHandlers({ dbService }: MainIpcContext): void {
     return { success: true };
   });
 
-  handleInvoke('boardsAddImages', async (_event, { imageIds, tagId }) => {
-    await dbService.boards.addImagesToBoard(imageIds, tagId);
-    return { success: true };
-  });
-
   handleInvoke('boardsRemoveImage', async (_event, { imageId, tagId }) => {
     await dbService.boards.removeImageFromBoard(imageId, tagId);
     return { success: true };
   });
 
-  handleInvoke('boardsCreate', async (_event, { name, color }) => {
-    return await dbService.boards.createBoard(name, color);
+  handleInvoke('boardsCreate', async (_event, { name }) => {
+    return await dbService.boards.createBoard(name);
   });
 
   handleInvoke('boardsRename', async (_event, { tagId, name }) => {
     await dbService.boards.renameBoard(tagId, name);
-    return { success: true };
-  });
-
-  handleInvoke('boardsSetColor', async (_event, { tagId, color }) => {
-    await dbService.boards.setBoardColor(tagId, color);
     return { success: true };
   });
 
