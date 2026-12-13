@@ -60,11 +60,13 @@ export function registerFolderHandlers({
 
   handleInvoke('watchFolder', async (_event, { path }) => {
     await watcherService.watchFolder(path);
+    dbService.folders.setFolderWatched(path, true);
     return { watching: true };
   });
 
   handleInvoke('unwatchFolder', async (_event, { path }) => {
     watcherService.stopWatching(path);
+    dbService.folders.setFolderWatched(path, false);
     return { watching: false };
   });
 }
