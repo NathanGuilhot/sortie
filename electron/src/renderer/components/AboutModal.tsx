@@ -40,7 +40,7 @@ export function AboutModal({ onClose }: AboutModalProps) {
           <h1 className="text-2xl font-semibold text-gray-900">Sortie</h1>
           <p className="text-sm text-gray-500 mt-1">Version {version || '…'}</p>
           <p className="text-sm text-gray-600 mt-4 leading-relaxed">
-            Local-first photo tagger with CLIP embeddings.
+            Your local-first pinboard.
           </p>
         </div>
 

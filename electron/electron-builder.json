@@ -104,7 +104,7 @@
   },
   "linux": {
     "maintainer": "Nathan Guilhot <nathan.guilhot@gmx.fr>",
-    "synopsis": "Local-first photo tagger with CLIP embeddings",
+    "synopsis": "Your local-first pinboard",
     "category": "Graphics",
     "icon": "resources/icons/icon.png",
     "target": ["AppImage", "deb"]

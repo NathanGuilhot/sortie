@@ -1,7 +1,7 @@
 {
   "name": "sortie",
   "version": "0.2.12",
-  "description": "Picture Tagger & Embedding Electron App",
+  "description": "Your local-first pinboard",
   "private": true,
   "workspaces": {
     "packages": [
